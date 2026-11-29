@@ -59,18 +59,15 @@ test('navigation supports refresh, browser history, active state and page focus'
   await expect(page.getByRole('heading', { level: 1, name: 'Dashboard', exact: true })).toBeVisible();
 });
 
-test('predictions preserve stock context and never call an absent ML service', async ({ page }) => {
+test('recommendations are usable without an absent ML service', async ({ page }) => {
   const calls = [];
-  page.on('request', request => { if (/\/api\/(predictions|evaluation|performance)/.test(request.url())) calls.push(request.url()); });
+  page.on('request', r => { if (/\/api\/(predictions|evaluation|performance)/.test(r.url())) calls.push(r.url()); });
   await page.goto('/#/analysis?symbol=AAPL');
-  await page.getByRole('link', { name: 'Research signal for AAPL' }).click();
-  await expect(page.getByRole('heading', { name: 'AAPL', exact: true })).toBeVisible();
-  // The typed signal API answers "unavailable"; no disabled generate button remains.
-  await expect(page.getByRole('region', { name: 'Research signal · AAPL' })).toContainText('No approved model signal is available.');
-  await expect(page.getByRole('button', { name: 'Generate prediction' })).toHaveCount(0);
-  await expect(page.getByText('Prediction history is unavailable', { exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'Model performance', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'No evaluated model is available' })).toBeVisible();
+  await page.getByRole('link', { name: 'Find stock recommendations' }).click();
+  await expect(page.getByRole('heading', { name: 'Stock recommendations', exact: true })).toBeVisible();
+  await expect(page.locator('.recommendation-candidate').first()).toContainText('AAPL');
+  await page.locator('.recommendation-method summary').click();
+  await expect(page.getByText(/not a trained AI model/)).toBeVisible();
   expect(calls).toEqual([]);
 });
 
@@ -78,8 +75,8 @@ test('methodology and legacy links resolve; unknown pages recover', async ({ pag
   await page.goto('/#project');
   await expect(page.getByRole('heading', { name: 'Data & methodology', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Historical data' })).toBeVisible();
-  await page.getByRole('link', { name: 'Model performance', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'No evaluated model is available' })).toBeVisible();
+  await page.getByRole('link', { name: 'Stock recommendations', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Stock recommendations', exact: true })).toBeVisible();
   await page.goto('/#watchlist');
   await expect(page.getByRole('heading', { level: 1, name: 'Dashboard', exact: true })).toBeVisible();
   await page.goto('/#/does-not-exist');
@@ -89,19 +86,18 @@ test('methodology and legacy links resolve; unknown pages recover', async ({ pag
 });
 
 test('skip link focuses the current page without changing routes', async ({ page }) => {
-  await page.goto('/#/performance');
+  await page.goto('/#/recommendations');
   await page.getByRole('link', { name: 'Skip to content' }).focus();
   await page.getByRole('link', { name: 'Skip to content' }).press('Enter');
   await expect(page.locator('main')).toBeFocused();
-  await expect(page).toHaveURL(/#\/performance$/);
+  await expect(page).toHaveURL(/#\/recommendations$/);
 });
 
-test('deep-linked prediction symbol survives refresh and opens its analysis', async ({ page }) => {
+test('legacy model links redirect while preserving the stock context', async ({ page }) => {
   await page.goto('/#/predictions?symbol=MSFT');
-  await expect(page.getByRole('heading', { name: 'MSFT', exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/#\/recommendations\?symbol=MSFT$/);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'MSFT', exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'View MSFT analysis' }).click();
+  await page.getByRole('link', { name: 'Analysis', exact: true }).click();
   await expect(page.getByLabel('Ticker', { exact: true })).toHaveValue('MSFT');
   await expect(page.getByRole('alert')).toContainText('Symbol unavailable');
 });
@@ -109,7 +105,7 @@ test('deep-linked prediction symbol survives refresh and opens its analysis', as
 test('navigation remembers the stock selected through browser history', async ({ page }) => {
   await page.goto('/#/predictions?symbol=AAPL');
   await page.goto('/#/predictions?symbol=MSFT');
-  await expect(page.getByRole('heading', { name: 'MSFT', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Stock recommendations', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
   await page.getByRole('link', { name: 'Analysis', exact: true }).click();
   await expect(page.getByLabel('Ticker', { exact: true })).toHaveValue('MSFT');
@@ -118,7 +114,7 @@ test('navigation remembers the stock selected through browser history', async ({
 test('new pages fit desktop and mobile viewports', async ({ page }) => {
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const [route, heading] of [['explore', 'Explore stocks'], ['dashboard', 'Dashboard'], ['predictions', 'Predictions'], ['performance', 'Model performance'], ['methodology', 'Data & methodology']]) {
+    for (const [route, heading] of [['explore', 'Explore stocks'], ['dashboard', 'Dashboard'], ['recommendations', 'Stock recommendations'], ['performance', 'Data & methodology'], ['methodology', 'Data & methodology']]) {
       await page.goto(`/#/${route}`);
       await expect(page.getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -134,7 +130,7 @@ test('the desktop rail expands from icons, resizes the content, and stays fixed 
   const active = nav.getByRole('link', { name: 'Analysis', exact: true });
   const label = active.locator('span');
   await expect(active).toHaveAttribute('aria-current', 'page');
-  await expect(nav.locator('a svg')).toHaveCount(6);
+  await expect(nav.locator('a svg')).toHaveCount(7);
   await expect(label).toHaveCSS('opacity', '0');
   const before = await page.locator('main').boundingBox();
   const rail = await nav.boundingBox();

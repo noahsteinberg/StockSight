@@ -6,6 +6,13 @@ Build an educational full-stack stock analysis and prediction platform for stude
 
 ## Current deliverable
 
+November 29 approved product increment: explainable stock recommendations and a
+top-pick panel on Compare, using existing historical metrics, optional saved-sector
+filters and 5/21-session example links. Empty model screens are replaced by useful
+research destinations. This is a rules-based educational discovery feature, not
+a trained AI forecast or a completion claim for the original predictive MVP below.
+See [recommendation semantics](docs/RECOMMENDATIONS.md) and current PR verification.
+
 The current main app supports PostgreSQL-backed historical search and charts,
 repeatable imports and scheduled completed-session updates, SMA20 and Wilder
 RSI14, chart inspection and replay, Auth0 accounts, restored sessions, private

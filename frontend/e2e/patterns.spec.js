@@ -73,22 +73,13 @@ test('storage errors retry and mismatched snapshots hide results', async ({ page
   await expect(panel(page)).toContainText('12 matched periods');
 });
 
-test('model stock picker is clickable beyond its panel', async ({ page }) => {
-  await page.goto('/#/predictions?symbol=NOPE');
-  const search = page.getByRole('combobox', { name: 'Choose a stock' });
-  await search.fill('Apple');
-  const option = page.getByRole('option', { name: /AAPL/ });
-  await expect(option).toBeVisible();
-  expect(await option.evaluate(element => {
-    const r = element.getBoundingClientRect();
-    return element.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
-  })).toBe(true);
-  await option.click();
-  await expect(page.getByRole('heading', { name: 'AAPL', exact: true })).toBeVisible();
-  await expect(page.getByText('No approved model signal is available.', { exact: true })).toBeVisible();
-  await page.locator('#model-status summary').click();
-  await page.getByRole('button', { name: 'Open model status', exact: true }).click();
-  await expect(page.locator('#model-status')).toHaveAttribute('open', '');
+test('recommendation search leads to a stock historical-pattern view', async ({ page }) => {
+  await page.goto('/#/recommendations');
+  await page.getByLabel('Filter by ticker or company').fill('Apple');
+  await page.getByRole('button', { name: 'Apply search' }).click();
+  await expect(page.locator('.recommendation-candidate')).toHaveCount(1);
+  await page.getByRole('link', { name: '5-session examples for AAPL', exact: true }).click();
+  await expect(page.getByRole('img', { name: /historical paths over 5 stored sessions/ })).toBeVisible();
 });
 
 test('an older visible chart blocks patterns until a joint refresh', async ({ page }) => {

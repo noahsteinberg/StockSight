@@ -74,7 +74,7 @@ export default function Preferences({ preferences }) {
     <div className="page-heading"><h1 id="preferences-title">Research preferences</h1><span className="historical-badge">Optional</span></div>
     <p className="preferences-intro">
       Tell StockSight what you’d like to research. Preferences filter and default what you see through simple, visible rules.
-      They don’t create recommendations, change prices or feed any model, and we never ask about income, holdings or other financial details.
+      Saved sectors can filter your stock recommendations when you turn that option on. Preferences do not change prices or feed a model, and we never ask about income, holdings or other financial details.
     </p>
     {!account.isAuthenticated && <div className="page-panel unavailable-state">
       <h2>Sign in to save preferences</h2>

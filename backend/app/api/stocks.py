@@ -31,6 +31,7 @@ from app.market import (
     load_bars,
 )
 from app.patterns import PatternResponse, patterns_database, patterns_fixture
+from app.recommendations import Recommendations, recommendations
 from app.repository import database_history, search_database, supported_symbol
 from app.research_ideas import IdeaMethod, ResearchIdeas, research_ideas
 from app.signals import SUPPORTED_HORIZONS, SignalResponse, unavailable_signal
@@ -116,6 +117,29 @@ def ideas(
             query.strip().upper(),
             [sector] if sector else [],
             method,
+            page=page,
+        )
+    except SQLAlchemyError:
+        raise unavailable() from None
+
+
+@router.get("/recommendations", response_model=Recommendations)
+def recommended_stocks(
+    request: Request,
+    query: Annotated[str, Query(max_length=40)] = "",
+    sector: Sector | None = None,
+    method: IdeaMethod = "momentum",
+    symbols: Annotated[str | None, Query(max_length=100)] = None,
+    page: Annotated[int, Query(ge=1, le=1000)] = 1,
+) -> Recommendations:
+    selected = parse_symbols(symbols) if symbols is not None else None
+    try:
+        return recommendations(
+            request.app.state.engine,
+            query.strip().upper(),
+            [sector] if sector else [],
+            method,
+            symbols=selected,
             page=page,
         )
     except SQLAlchemyError:

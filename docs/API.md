@@ -1,5 +1,18 @@
 # Current API
 
+## Explainable recommendations
+
+Public `GET /api/recommendations` and authenticated `GET /api/me/recommendations`
+serve `historical-recommendations-v1`. Both accept method `momentum` (default)
+or `variability`, page (1–1000, six results), query (max 40 characters) and optional
+symbols (2–4 distinct validated tickers). Public requests may select a GICS sector;
+private requests derive sectors from their authenticated account, never a URL ID.
+The response includes context, cutoff, coverage, leaders/ties, revisions, ranked
+dated/provenanced items and explicit exclusions. Compare refuses incomplete or
+misaligned histories; client revision mismatch also hides the result. No forecast,
+probability, provider request, persistence or schema is added. See
+[RECOMMENDATIONS.md](RECOMMENDATIONS.md) for exact formulas and contracts.
+
 ## Historical pattern comparisons
 
 `GET /api/stocks/{symbol}/patterns?horizon_sessions=21` returns descriptive

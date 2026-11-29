@@ -16,6 +16,7 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.accounts import CurrentUser, account_engine, current_user
+from app.compare import parse_symbols
 from app.db import PriceSeries, UserPreference
 from app.explore import (
     PAGE_SIZE_DEFAULT,
@@ -24,6 +25,7 @@ from app.explore import (
     ExploreSort,
     explore_database,
 )
+from app.recommendations import Recommendations, recommendations
 from app.research_ideas import IdeaMethod, ResearchIdeas, research_ideas
 from app.stock_metadata import SECTORS, Sector
 
@@ -48,6 +50,33 @@ def private_ideas(
             query.strip().upper(),
             preferences.sectors,
             method,
+            private=True,
+            page=page,
+        )
+    except SQLAlchemyError:
+        raise preferences_unavailable() from None
+
+
+@router.get("/me/recommendations", response_model=Recommendations)
+def private_recommendations(
+    request: Request,
+    user: Annotated[CurrentUser, Depends(current_user)],
+    query: Annotated[str, Query(max_length=40)] = "",
+    method: IdeaMethod = "momentum",
+    symbols: Annotated[str | None, Query(max_length=100)] = None,
+    page: Annotated[int, Query(ge=1, le=1000)] = 1,
+) -> Recommendations:
+    selected = parse_symbols(symbols) if symbols is not None else None
+    try:
+        engine = account_engine(request)
+        with engine.connect() as connection:
+            preferences = read_preferences(connection, user.id)
+        return recommendations(
+            engine,
+            query.strip().upper(),
+            preferences.sectors,
+            method,
+            symbols=selected,
             private=True,
             page=page,
         )

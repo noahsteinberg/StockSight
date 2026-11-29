@@ -1,5 +1,12 @@
 # StockSight final-stage plan
 
+November 29 approved scope update: Parth authorized historical-rule recommendations
+and a Compare top-pick panel with optional saved-sector matching, retiring empty
+model screens. CURRENT_HANDOFF.md and RECOMMENDATIONS.md describe the increment.
+This does not approve a model, establish prediction accuracy or complete the
+original predictive MVP. Preserve research, hosted acceptance and release gates.
+Earlier page-scope proposals below are superseded for this increment.
+
 Updated November 27, 2026 (America/New_York). Coordinator: Noah.
 Execution tracker: [issue #29](https://github.com/noahsteinberg/StockSight/issues/29).
 This is the active forward plan; CURRENT_HANDOFF.md remains the delivery record.

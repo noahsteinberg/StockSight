@@ -1,5 +1,29 @@
 # StockSight current handoff
 
+## November 29: approved recommendations and Compare top pick
+
+Parth authorized full implementation and GitHub publication following Noah's
+request. Built on Noah's `3cd2bc6`, this adds a Recommendations page and a top-pick
+panel on the existing Compare page, preserving Research ideas and Analysis's
+5/21-session examples. Users choose momentum or smaller historical swings,
+optionally apply their own saved sectors, and inspect dated metrics/prices and
+sources. Ties are explicit; incomplete or misaligned data has no winner.
+
+Empty model screens redirect to Recommendations/Methodology; legacy horizon
+links still open Analysis. The backend model remains unavailable. No trained AI,
+forecast accuracy or buy/sell suitability is claimed. No model fitting, provider,
+schema, dependency or ingestion changes are included. Merge/deploy need review.
+
+Local checks: backend 226 passed/3 skipped; eight Node tests, frontend lint/build,
+backend Ruff passed. Live-data acceptance passed all 494 stocks and all 83 pages
+per method, plus 248 comparison requests with revision agreement; no errors or
+unavailable comparisons, through November 27. Browser/profile regression cases
+are in PR CI. See [RECOMMENDATIONS.md](RECOMMENDATIONS.md) for exact rules and limits.
+
+Preview: `http://127.0.0.1:5188/#/compare?symbols=AAPL,MSFT` and
+`http://127.0.0.1:5188/#/recommendations`. Update PR #28 for Noah; keep main and
+production unchanged. Earlier page-scope proposals below are superseded.
+
 ## Active continuation and final-stage scope
 
 Read [FINAL_STAGE_HANDOFF.md](FINAL_STAGE_HANDOFF.md) for the remaining release,

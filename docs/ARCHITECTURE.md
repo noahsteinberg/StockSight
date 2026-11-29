@@ -1,5 +1,19 @@
 # Architecture
 
+## Approved November 29 recommendation flow
+
+Recommendations.jsx serves a new sidebar destination and the Compare top-pick
+panel. recommendation-api.js validates responses; use-recommendations.js keys
+and cancels by owner, profile revision, symbols and filters. app/recommendations.py
+reuses the research metric with bounded reads, explicit tie/fairness rules and
+existing private authorization. No model, provider, schema or market write is added.
+
+Analysis retains PatternResults (now PatternResults.jsx). Empty model screens
+are retired: old Predictions links open Recommendations, performance links open
+Methodology, and old horizon links still open Analysis patterns. The backend model
+contract remains unavailable. [RECOMMENDATIONS.md](RECOMMENDATIONS.md) supersedes
+older page-flow descriptions below.
+
 ## Research ideas and embedded patterns
 
 Explore retains the complete paginated list and adds a separate six-candidate
