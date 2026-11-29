@@ -131,8 +131,12 @@ test('the chart reads values by keyboard and pointer', async ({ page }) => {
   await expect(readout).toContainText('2025-01-21 TST000 110.0 TST001 80.0');
   await expect(readout).toContainText('Latest');
   await page.evaluate(() => document.fonts.ready);
-  const before = await chart.boundingBox();
+  // Recommendations now precede the chart. Finish their layout and reveal the
+  // plot before measuring: normal focus scrolling is not a readout layout shift.
+  await expect(page.getByRole('heading', { name: 'No recommendations match these choices' })).toBeVisible();
+  await chart.scrollIntoViewIfNeeded();
   await chart.focus();
+  const before = await chart.boundingBox();
   await chart.press('End');
   await expect(readout).toContainText('2025-01-21 TST000 110.0 TST001 80.0');
   await chart.press('ArrowLeft');
