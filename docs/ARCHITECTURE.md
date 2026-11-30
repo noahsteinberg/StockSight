@@ -8,10 +8,11 @@ and cancels by owner, profile revision, symbols and filters. app/recommendations
 reuses the research metric with bounded reads, explicit tie/fairness rules and
 existing private authorization. No model, provider, schema or market write is added.
 
-Analysis retains PatternResults (now PatternResults.jsx). Empty model screens
-are retired: old Predictions links open Recommendations, performance links open
-Methodology, and old horizon links still open Analysis patterns. The backend model
-contract remains unavailable. [RECOMMENDATIONS.md](RECOMMENDATIONS.md) supersedes
+Predictions is restored after Parth’s November 29 visual review and hosts
+PatternResults.jsx with stock search and shareable 5/21-session horizons.
+Candidate links open Predictions. Analysis retains its expandable PatternResults
+and chart revision checks, plus direct links to Predictions. Performance links
+open Methodology. The backend model contract remains unavailable. [RECOMMENDATIONS.md](RECOMMENDATIONS.md) supersedes
 older page-flow descriptions below.
 
 ## Research ideas and embedded patterns

@@ -9,15 +9,14 @@ function subscribe(listener) {
 
 const snapshot = () => window.location.hash;
 const knownPages = new Set(['explore', 'analysis', 'recommendations', 'compare', 'dashboard', 'preferences', 'settings', 'predictions', 'performance', 'methodology', 'login', 'signup', 'reset-password']);
-const aliases = { watchlist: 'dashboard', project: 'methodology', main: 'analysis', predictions: 'recommendations', performance: 'methodology' };
+const aliases = { watchlist: 'dashboard', project: 'methodology', main: 'analysis', performance: 'methodology' };
 
 export default function usePageRoute() {
   const hash = useSyncExternalStore(subscribe, snapshot);
   const [path, query = ''] = hash.replace(/^#\/?/, '').split('?');
   const requestedView = aliases[path] || path || 'dashboard';
   const params = new URLSearchParams(query);
-  const legacyPatterns = path === 'predictions' && params.has('horizon') && params.get('model') !== '1';
-  const page = legacyPatterns ? 'analysis' : requestedView;
+  const page = requestedView;
   const requestedSymbol = params.get('symbol');
   const symbol = requestedSymbol?.trim().toUpperCase();
   const requestedPage = Number(params.get('page'));
@@ -25,9 +24,8 @@ export default function usePageRoute() {
     page: knownPages.has(page) ? page : 'not-found',
     symbol: symbol && /^[A-Z][A-Z0-9.^=-]{0,15}$/.test(symbol) ? symbol : null,
     patternHorizon: patternHorizon(params.get('horizon')),
-    patternOpen: legacyPatterns || params.get('patterns') === '1',
-    legacyPatterns,
-    legacyDestination: !legacyPatterns && path === 'predictions' ? `#/recommendations${symbol ? `?symbol=${encodeURIComponent(symbol)}` : ''}` : path === 'performance' ? '#/methodology' : null,
+    patternOpen: params.get('patterns') === '1',
+    legacyDestination: path === 'performance' ? '#/methodology' : null,
     // Explore list state lives in the URL so back/forward and shared links work.
     explore: {
       query: (params.get('q') || '').trim().slice(0, 40),

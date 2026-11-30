@@ -1,5 +1,29 @@
 # StockSight current handoff
 
+## November 29 follow-up: restore Predictions and fix clipped text
+
+Parth explicitly requested Predictions back as the home for historical analysis,
+with 5/21-session hyperlinks, while keeping recommendations unchanged. This
+approval supersedes the model-page redirect choice in the preceding increment.
+
+Predictions is again in the sidebar and hosts the existing Historical Pattern
+Explorer, graphs, examples, stock picker and shareable stock/horizon URLs.
+Recommendation/Research ideas links now open `#/predictions?symbol=...&horizon=5`
+or `21`. Analysis has direct 5/21-session links; its existing expandable results
+and legacy `analysis?...&patterns=1` links remain supported with their original
+chart revision guards. Performance still redirects to Methodology. No forecast
+model or recommendation calculation changed.
+
+Fixed missing inner padding on recommendation panels, made method controls fit
+the selected text, and wrapped long company/source/link text. Tables retain their
+own horizontal scrolling on phones. Added browser regressions for Predictions,
+reload, unsupported-stock recovery and panel/text fit at 320/768/1440 pixels.
+Frontend lint, eight Node tests and production build passed locally. The updated
+85-case public browser suite and account regressions run in PR CI; local
+Playwright is unavailable on this Mac. Review the latest PR checks for results.
+No backend, schema, data, provider or dependency changes. Publish this correction
+on PR #28 for Noah; main and production stay unchanged pending review.
+
 ## November 29: approved recommendations and Compare top pick
 
 Parth authorized full implementation and GitHub publication following Noah's

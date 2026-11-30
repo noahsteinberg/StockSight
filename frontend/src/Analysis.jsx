@@ -6,7 +6,7 @@ import useIndicators from './use-indicators.js';
 import MarketQuote from './MarketQuote.jsx';
 import useStockProfile from './use-stock-profile.js';
 import { compareHash } from './use-compare-selection.js';
-import { patternHash } from './pattern-route.js';
+import { patternHash, analysisPatternHash } from './pattern-route.js';
 import { PatternResults } from './PatternResults.jsx';
 
 const ranges = [['1mo', '1M'], ['3mo', '3M'], ['1y', '1Y'], ['all', 'Max']];
@@ -166,15 +166,20 @@ export default function Analysis({ symbol, onSelectSymbol, watchlist, selection,
         </div>
       </HistoricalChart>}
       </div>
+      {!replaying && data?.bars.length > 0 && <div className="pattern-launch">
+        <div><h2>Historical analysis in Predictions</h2><p>Open the full graphs and similar past periods for {symbol}.</p></div>
+        <div className="pattern-launch-links">{[5, 21].map(h => <a className="button-link primary-link" key={h} href={patternHash(symbol, h)}>{h}-session analysis ↗</a>)}</div>
+      </div>}
       {!replaying && data?.bars.length > 0 && <details className="analysis-patterns" open={patternOpen}
         onToggle={event => {
           if (event.currentTarget.open === patternOpen) return;
-          window.location.hash = event.currentTarget.open ? patternHash(symbol, patternHorizon)
+          window.location.hash = event.currentTarget.open ? analysisPatternHash(symbol, patternHorizon)
             : `#/analysis?symbol=${encodeURIComponent(symbol)}&horizon=${patternHorizon}`;
         }}>
         <summary>Historical patterns</summary>
         <p>See what followed similar setups over 5 trading sessions (about a week) or 21 (about a month).</p>
         {patternOpen && <PatternResults key={symbol} symbol={symbol} horizon={patternHorizon} chartHistory={data}
+          onChangeHorizon={value => { window.location.hash = analysisPatternHash(symbol, value); }}
           onReloadChart={() => { reload(); setRetry(value => value + 1); indicators.retry(); }} />}
       </details>}
       {/* The delayed vendor quote is secondary to the stored history above it. */}

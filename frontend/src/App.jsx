@@ -10,18 +10,19 @@ import { readChartDefaults, saveChartDefaults } from './chart-defaults.js';
 import SidebarHighlight from './SidebarHighlight.jsx';
 import { Dashboard, Methodology } from './Pages.jsx';
 import Recommendations from './Recommendations.jsx';
-import { patternHash } from './pattern-route.js';
+import Predictions from './Predictions.jsx';
 import { useAccount } from './auth-context.js';
 import useCompareSelection, { compareHash } from './use-compare-selection.js';
 import useWatchlist from './use-watchlist.js';
 import usePreferences from './use-preferences.js';
 import usePageRoute from './use-page-route.js';
 
-// Recommendations use visible historical rules; legacy model links redirect.
+// Predictions hosts historical examples; recommendations keep their own rules.
 const pages = [
   ['dashboard', 'Dashboard', 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'],
   ['explore', 'Explore', 'M17 10.5a6.5 6.5 0 1 1-13 0a6.5 6.5 0 0 1 13 0M20 20l-4.9-4.9'],
   ['analysis', 'Analysis', 'M4 4v16h16M7 15l4-5 4 2 5-6'],
+  ['predictions', 'Predictions', 'M4 19h16M5 15l4-5 4 3 6-8M15 5h4v4'],
   ['recommendations', 'Recommendations', 'M4 19h16M5 15l4-4 4 2 6-8M15 5h4v4'],
   ['compare', 'Compare', 'M4 20V10M10 20V4M16 20v-7M22 20H2'],
   ['methodology', 'Methodology', 'M6 4h9l3 3v13H6zM14 4v4h4M9 12h6m-6 4h6'],
@@ -76,11 +77,10 @@ export default function App() {
   }, [route.page, account.isAuthenticated, refreshWatchlist, watchlistError]);
   // Explore keeps its search/page in the URL; typing must not move focus away
   // from the search field, so only entering Explore counts as a navigation.
-  const focusKey = ['explore', 'compare', 'recommendations', 'analysis'].includes(route.page) ? route.page : route.hash;
+  const focusKey = ['explore', 'compare', 'recommendations', 'analysis', 'predictions'].includes(route.page) ? route.page : route.hash;
   useEffect(() => {
-    if (route.legacyPatterns) window.location.replace(patternHash(symbol, route.patternHorizon));
-    else if (route.legacyDestination) window.location.replace(route.legacyDestination);
-  }, [route.legacyPatterns, route.legacyDestination, symbol, route.patternHorizon]);
+    if (route.legacyDestination) window.location.replace(route.legacyDestination);
+  }, [route.legacyDestination]);
   useEffect(() => {
     document.title = `${pageTitles[route.page] || 'Page not found'} | StockSight`;
     main.current?.focus({ preventScroll: true });
@@ -186,6 +186,7 @@ export default function App() {
       {route.page === 'dashboard' && <Dashboard watchlist={watchlist} selection={compareSelection} onOpen={selectStock}
         invite={account.isAuthenticated && preferences.data?.saved === false && !inviteDismissed} onDismissInvite={() => setInviteDismissed(true)} />}
       {route.page === 'recommendations' && <Recommendations preferences={preferences} watchlist={watchlist} selection={compareSelection} />}
+      {route.page === 'predictions' && <Predictions symbol={symbol} horizon={route.patternHorizon} />}
       {route.page === 'methodology' && <Methodology />}
       {route.page === 'preferences' && <Preferences preferences={preferences} />}
       {route.page === 'settings' && <Settings chartDefaults={chartDefaults} onChartDefaultsChange={updateChartDefaults} />}

@@ -21,10 +21,12 @@ Any stale/short/invalid/event history among the in-scope stocks, or different
 21-date windows, prevents a winner. A negative momentum leader is explicitly a
 relative result; the UI warns when all eligible comparison momentum is nonpositive.
 
-Old Predictions links without a historical horizon open Recommendations; old
-horizon links still open Analysis patterns. Model performance opens Methodology.
-Empty model screens/status links are retired. The backend unavailable-model
-contract and offline research evidence remain intact.
+Following Parth’s November 29 visual review, Predictions is restored as the
+sidebar page for historical analysis. All 5/21-session candidate links open it
+with the selected ticker and horizon. Analysis also provides direct links; its
+existing expandable results and old deep links remain supported. Performance
+opens Methodology. The backend unavailable-model contract and offline research
+evidence remain intact. Recommendation metrics and profile rules are unchanged.
 
 ## Rules and limitations
 

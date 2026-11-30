@@ -3,7 +3,7 @@ import PatternExplorer from './PatternExplorer.jsx';
 import { fetchPatternSnapshot } from './pattern-api.js';
 import { patternHash } from './pattern-route.js';
 
-export function PatternResults({ symbol, horizon, chartHistory, onReloadChart }) {
+export function PatternResults({ symbol, horizon, chartHistory, onReloadChart, onChangeHorizon }) {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState(null);
   const key = `${symbol}:${attempt}`;
@@ -32,6 +32,6 @@ export function PatternResults({ symbol, horizon, chartHistory, onReloadChart })
     </div>;
   }
   return <PatternExplorer symbol={symbol} horizon={horizon} history={current.data}
-    onChangeHorizon={value => { window.location.hash = patternHash(symbol, value); }}
+    onChangeHorizon={onChangeHorizon || (value => { window.location.hash = patternHash(symbol, value); })}
     onReloadHistory={reloadHistory} />;
 }

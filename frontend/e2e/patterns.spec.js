@@ -27,7 +27,7 @@ test('patterns expand within Analysis, retain horizon and highlight examples', a
   await page.reload();
   await expect(panel(page).getByRole('img')).toHaveAttribute('aria-label', /5 stored sessions/);
   await page.goto('/#/predictions?symbol=AAPL&horizon=21');
-  await expect(page).toHaveURL(/analysis.*horizon=21.*patterns=1/);
+  await expect(page).toHaveURL(/predictions.*horizon=21/);
   await expect(panel(page).getByRole('img')).toHaveAttribute('aria-label', /21 stored sessions/);
 });
 

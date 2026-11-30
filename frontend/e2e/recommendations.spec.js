@@ -15,7 +15,7 @@ test('Compare picks by the chosen rule and links to inspectable 5/21-session evi
   await panel(page).getByLabel('Recommend by').selectOption('variability');
   await expect(panel(page).locator('.recommendation-verdict')).toContainText('AAPL');
   await expect(panel(page).locator('.recommendation-verdict')).not.toContainText('MSFT');
-  await expect(panel(page).getByRole('link',{name:'5-session examples for AAPL'})).toHaveAttribute('href','#/analysis?symbol=AAPL&horizon=5&patterns=1');
+  await expect(panel(page).getByRole('link',{name:'5-session examples for AAPL'})).toHaveAttribute('href','#/predictions?symbol=AAPL&horizon=5');
   await panel(page).getByRole('link',{name:'5-session examples for AAPL'}).click();
   await expect(page.getByRole('img',{name:/historical paths over 5 stored sessions/})).toBeVisible();
 });
