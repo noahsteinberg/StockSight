@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useAccount } from './auth-context.js';
 import { sectorNames } from './explore-api.js';
 import { patternHash } from './pattern-route.js';
@@ -41,15 +41,15 @@ function PatternLinks({ symbol }) {
   return <div className="recommendation-pattern-links">{[5, 21].map(h => <a key={h} href={patternHash(symbol, h)} aria-label={`${h}-session examples for ${symbol}`}>{h}-session examples ↗</a>)}</div>;
 }
 
-function Candidate({ item, leader, method, watchlist, selection }) {
+function Candidate({ item, rank, leader, method, watchlist, selection }) {
   return <li className={leader ? 'recommendation-candidate is-leading' : 'recommendation-candidate'}>
-    <span className="recommendation-label">{leader ? 'Top recommendation to explore' : 'Another candidate'}{item.profile_match ? ' · Profile match' : ''}</span>
+    <span className="recommendation-label">{leader ? `Top by ${methodName(method)}` : `#${rank} by ${methodName(method)}`}{item.profile_match ? ' · Profile match' : ''}</span>
     <div className="recommendation-stock"><a href={`#/analysis?symbol=${encodeURIComponent(item.symbol)}`}><strong>{item.symbol}</strong></a>
       {watchlist && <WatchlistStar symbol={item.symbol} watchlist={watchlist} context="Recommendation" />}
       {selection && <CompareToggle symbol={item.symbol} selection={selection} context="Recommendation" />}</div>
     <p>{item.name}</p><span className="muted">{item.sector || 'Sector not reviewed'}</span>
     <div className="recommendation-metric"><strong>{method === 'momentum' ? percent(item.display_metric_pct) : `${item.display_metric_pct.toFixed(2)}%`}</strong><span>{method === 'momentum' ? '20-session price change' : 'Daily variability over 20 changes'}</span></div>
-    <p>{item.reason}</p><p className="recommendation-price">{price(item.latest_close)} stored close · {item.as_of}</p>
+    <p className="recommendation-price">{price(item.latest_close)} stored close · {item.as_of}</p>
     <PatternLinks symbol={item.symbol} />
     <a className="recommendation-source" href={item.source_url} target="_blank" rel="noopener noreferrer">{item.source}</a>
   </li>;
@@ -92,34 +92,48 @@ export function CompareRecommendations({ symbols, comparison, onReload, preferen
   </section>;
 }
 
-export default function Recommendations({ preferences, watchlist, selection }) {
+export default function Recommendations({ filters, preferences, watchlist, selection }) {
   const account = useAccount();
-  const [method, setMethod] = useState('momentum');
-  const [mine, setMine] = useState(false);
-  const [sector, setSector] = useState('');
-  const [draft, setDraft] = useState('');
-  const [query, setQuery] = useState('');
-  const [chosenPage, setPage] = useState(null);
+  const { method, mine, sector, query, page } = filters;
+  const resultsPanel = useRef(null);
+  const [panelHeight, setPanelHeight] = useState(0);
+  const [edit, setEdit] = useState(null);
+  const draft = edit?.query === query ? edit.value : query;
+  function setDraft(value) { setEdit({ query, value }); }
   const effectiveMine = mine && account.isAuthenticated;
-  const filterKey = JSON.stringify([method, effectiveMine, account.user?.sub, sector, query]);
-  const page = chosenPage?.key === filterKey ? chosenPage.value : 1;
-  const resource = useRecommendations({ method, mine: effectiveMine, sector: effectiveMine ? null : sector, query, page, profileRevision: preferences?.data?.updated_at || '' });
+  function update(changes) {
+    setPanelHeight(changes.page ? resultsPanel.current?.getBoundingClientRect().height || 0 : 0);
+    const next = { ...filters, page: 1, ...changes };
+    const params = new URLSearchParams();
+    if (next.method === 'variability') params.set('method', next.method);
+    if (next.mine) params.set('mine', '1');
+    else if (next.sector) params.set('sector', next.sector);
+    if (next.query) params.set('q', next.query);
+    if (next.page > 1) params.set('page', String(next.page));
+    // Keep this shortlist in its history entry and notify the hash-based router immediately.
+    const hash = '#/recommendations' + (params.size ? '?' + params : '');
+    window.history.replaceState(window.history.state, '', hash);
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  }
+  const resource = useRecommendations({ enabled: !mine || account.isAuthenticated, method, mine: effectiveMine, sector: effectiveMine ? null : sector, query, page, profileRevision: preferences?.data?.updated_at || '' });
   const data = resource.data;
+  const shownPage = data?.page ?? page;
   return <section className="app-page recommendations-page" aria-labelledby="recommendations-title">
     <div className="page-heading"><h1 id="recommendations-title">Stock recommendations</h1><span className="historical-badge">Explainable historical rules</span></div>
     <p className="recommendations-intro">Find stocks worth a closer look, see exactly why they appear, and investigate their 5- or 21-session historical examples. Use your saved sectors to personalize the shortlist.</p>
-    <div className="page-panel recommendation-filters"><Controls method={method} setMethod={setMethod} mine={effectiveMine} setMine={setMine} />
-      <div className="recommendation-search"><form onSubmit={e => { e.preventDefault(); setQuery(draft.trim()); }}><label htmlFor="recommendation-search">Filter by ticker or company</label><div><input id="recommendation-search" value={draft} maxLength={40} onChange={e => setDraft(e.target.value)} placeholder="Search recommendations" /><button type="submit">Apply search</button></div></form>
-        <label>Sector<select disabled={effectiveMine} value={sector} onChange={e => setSector(e.target.value)}><option value="">All sectors</option>{sectorNames.map(s => <option key={s}>{s}</option>)}</select></label>
-        {(query || sector) && <button type="button" onClick={() => { setQuery(''); setDraft(''); setSector(''); }}>Clear filters</button>}</div>
+    <div className="page-panel recommendation-filters"><Controls method={method} setMethod={value => update({ method: value })} mine={mine} setMine={value => update({ mine: value })} />
+      <div className="recommendation-search"><form onSubmit={e => { e.preventDefault(); update({ query: draft.trim() }); }}><label htmlFor="recommendation-search">Filter by ticker or company</label><div><input id="recommendation-search" value={draft} maxLength={40} onChange={e => setDraft(e.target.value)} placeholder="Search recommendations" /><button type="submit">Apply search</button></div></form>
+        <label>Sector<select disabled={mine} value={sector} onChange={e => update({ sector: e.target.value })}><option value="">All sectors</option>{sectorNames.map(s => <option key={s}>{s}</option>)}</select></label>
+        {(query || sector) && <button type="button" onClick={() => { setDraft(''); update({ query: '', sector: '' }); }}>Clear filters</button>}</div>
     </div>
-    {resource.loading ? <div className="page-panel" role="status">Finding recommendations…</div> : resource.error ? <div className="page-panel" role="alert"><p>{resource.error}</p><button type="button" onClick={resource.retry}>Retry recommendations</button></div> : data && <div className="page-panel recommendation-results">
+    {mine && !account.isAuthenticated ? <p role="status">Sign in to use your saved sectors. <button type="button" onClick={() => update({ mine: false })}>Browse all stocks</button></p> : resource.loading && !data ? <div className="page-panel" role="status">Finding recommendations…</div> : resource.error ? <div className="page-panel" role="alert"><p>{resource.error}</p><button type="button" onClick={resource.retry}>Retry recommendations</button></div> : data && <div className="page-panel recommendation-results" ref={resultsPanel} style={{ minHeight: panelHeight || undefined }} aria-busy={resource.loading}>
+      <button type="button" disabled={resource.loading} onClick={resource.retry}>Refresh rankings</button>
       <p className="recommendation-coverage" role="status">{data.eligible_count} eligible stocks · {data.latest_session ? `As of ${data.latest_session}` : data.reason === 'no_profile_sectors' ? 'Choose a research profile' : 'No stored session available'}{effectiveMine && data.sectors.length ? ` · Matching ${data.sectors.join(', ')}` : ''}</p>
       {data.status === 'unavailable' ? <Unavailable data={data} /> : <>
-        {page === 1 && data.leading_count > 1 && <p>Several stocks tie at the displayed precision. Top labels do not imply one unique winner.</p>}
-        <ol className="recommendation-grid">{data.items.map(item => <Candidate key={item.symbol} item={item} leader={data.leader_symbols.includes(item.symbol)} method={method} watchlist={watchlist} selection={selection} />)}</ol>
-        {!data.items.length && <p>No results on this page. <button type="button" onClick={() => setPage({ key: filterKey, value: 1 })}>First page</button></p>}
-        {data.eligible_count > 6 && <nav className="explore-pages" aria-label="Recommendation pages"><button type="button" disabled={page === 1} onClick={() => setPage({ key: filterKey, value: page - 1 })}>‹ Previous recommendations</button><span>Page {page} of {Math.ceil(data.eligible_count / 6)}</span><button type="button" disabled={page * 6 >= data.eligible_count} onClick={() => setPage({ key: filterKey, value: page + 1 })}>Next recommendations ›</button></nav>}
+        {shownPage === 1 && data.leading_count > 1 && <p>Several stocks tie at the displayed precision. Top labels do not imply one unique winner.</p>}
+        <ol className="recommendation-grid">{data.items.map((item, index) => <Candidate rank={(shownPage - 1) * 6 + index + 1} key={item.symbol} item={item} leader={data.leader_symbols.includes(item.symbol)} method={method} watchlist={watchlist} selection={selection} />)}</ol>
+        {!data.items.length && <p>No results on this page. <button type="button" onClick={() => update({ page: 1 })}>First page</button></p>}
+        {data.eligible_count > 6 && <nav className="explore-pages" aria-label="Recommendation pages"><button type="button" disabled={resource.loading || shownPage === 1} onClick={() => update({ page: shownPage - 1 })}>‹ Previous recommendations</button><span>Page {shownPage} of {Math.ceil(data.eligible_count / 6)}</span><button type="button" disabled={resource.loading || shownPage * 6 >= data.eligible_count} onClick={() => update({ page: shownPage + 1 })}>Next recommendations ›</button></nav>}
       </>}
       <MethodNotes />
     </div>}

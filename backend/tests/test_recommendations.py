@@ -130,7 +130,7 @@ def test_fixture_http_errors_and_price_revision_anchor():
         assert client.get("/api/me/recommendations").status_code == 401
 
 
-def test_one_bounded_database_read_and_no_writes(explore_client):
+def test_bounded_snapshot_reads_and_reuse_without_writes(explore_client):
     engine = explore_client.app.state.engine
     groups = [series("META"), series("NVDA", 2)]
     with engine.begin() as connection:
@@ -179,12 +179,17 @@ def test_one_bounded_database_read_and_no_writes(explore_client):
     event.listen(engine, "before_cursor_execute", capture)
     try:
         response = explore_client.get("/api/recommendations?symbols=META,NVDA")
+        first_count = len(statements)
+        repeated = explore_client.get("/api/recommendations?symbols=META,NVDA")
+        assert repeated.json() == response.json()
+        assert len(statements) == first_count + 1  # revision check only
+        assert "daily_bars" not in statements[-1]
     finally:
         event.remove(engine, "before_cursor_execute", capture)
     assert response.status_code == 200
     body = response.json()
     assert body["leader_symbols"] == ["NVDA"] and body["matching_count"] == 2
-    assert len(statements) == 1 and statements[0].lstrip().startswith("SELECT")
+    assert first_count == 2 and all(s.lstrip().startswith("SELECT") for s in statements)
     chart = explore_client.get("/api/compare?symbols=META,NVDA").json()
     assert body["series_revisions"] == {
         s["symbol"]: s["series_revision"] for s in chart["stocks"]

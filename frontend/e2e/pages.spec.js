@@ -95,7 +95,7 @@ test('skip link focuses the current page without changing routes', async ({ page
 
 test('Predictions preserves the selected stock context', async ({ page }) => {
   await page.goto('/#/predictions?symbol=MSFT');
-  await expect(page.getByRole('heading', { name: 'Predictions', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Historical patterns for MSFT', exact: true })).toBeVisible();
   await expect(page.getByLabel('Choose a stock', { exact: true })).toHaveValue('MSFT');
   await page.reload();
   await page.getByRole('link', { name: 'Analysis', exact: true }).click();
@@ -106,7 +106,7 @@ test('Predictions preserves the selected stock context', async ({ page }) => {
 test('navigation remembers the stock selected through browser history', async ({ page }) => {
   await page.goto('/#/predictions?symbol=AAPL');
   await page.goto('/#/predictions?symbol=MSFT');
-  await expect(page.getByRole('heading', { name: 'Predictions', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Historical patterns for MSFT', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
   await page.getByRole('link', { name: 'Analysis', exact: true }).click();
   await expect(page.getByLabel('Ticker', { exact: true })).toHaveValue('MSFT');
@@ -115,7 +115,7 @@ test('navigation remembers the stock selected through browser history', async ({
 test('new pages fit desktop and mobile viewports', async ({ page }) => {
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const [route, heading] of [['explore', 'Explore stocks'], ['dashboard', 'Dashboard'], ['recommendations', 'Stock recommendations'], ['predictions', 'Predictions'], ['performance', 'Data & methodology'], ['methodology', 'Data & methodology']]) {
+    for (const [route, heading] of [['explore', 'Explore stocks'], ['dashboard', 'Dashboard'], ['recommendations', 'Stock recommendations'], ['predictions', 'Historical patterns for AAPL'], ['performance', 'Data & methodology'], ['methodology', 'Data & methodology']]) {
       await page.goto(`/#/${route}`);
       await expect(page.getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

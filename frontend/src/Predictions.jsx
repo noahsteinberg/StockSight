@@ -18,7 +18,7 @@ export default function Predictions({ symbol, horizon }) {
     window.location.hash = patternHash(ticker, horizon);
   }
   return <section className="app-page predictions-page" aria-labelledby="predictions-title">
-    <div className="page-heading"><h1 id="predictions-title">Predictions</h1><span className="historical-badge">Historical analysis</span></div>
+    <div className="page-heading"><h1 id="predictions-title">Historical patterns for {symbol}</h1></div>
     <p className="predictions-intro">Explore similar past periods and what followed over 5 or 21 trading sessions. These graphs describe historical outcomes, not a forecast.</p>
     <div className="page-panel prediction-request">
       <div><span className="note-label">SELECTED STOCK</span><h2>{symbol}</h2><a href={`#/analysis?symbol=${encodeURIComponent(symbol)}`}>View {symbol} analysis ↗</a></div>

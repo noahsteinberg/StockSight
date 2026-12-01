@@ -84,6 +84,15 @@ export default function PatternExplorer({ symbol, history, horizon, onChangeHori
       </div>}
     </div>
     {ready && <>
+      <section className="pattern-explanation" aria-label="What these results mean">
+        <h3>What this means for {symbol}</h3>
+        <p>Over its latest 20 stored sessions, {symbol} changed {percent(data.current_setup.change_20_pct)}.
+          We found {data.matched_count} past periods with similar price movement, daily swings and position relative to the 50-session average.</p>
+        <p>After {horizon} sessions, {data.summary.rose} of those examples rose and {data.summary.fell} fell{data.summary.unchanged ? `, with ${data.summary.unchanged} unchanged` : ''}.
+          The middle outcome was {percent(data.summary.median_change_pct)}.
+          Half of the outcomes were between {percent(data.summary.lower_quartile_pct)} and {percent(data.summary.upper_quartile_pct)}; the rest were outside that range.</p>
+        <p>Use this spread to see how differently similar setups played out. These selected examples alone cannot establish how likely a gain is for {symbol} today.</p>
+      </section>
       <div className="pattern-setup"><strong>Setup as of {data.as_of}</strong>
         <span>20-session change <b>{percent(data.current_setup.change_20_pct)}</b></span>
         <span>Daily variability <b>{data.current_setup.daily_variability_pct.toFixed(2)}%</b></span>

@@ -21,6 +21,17 @@ test('rejects fabricated leaders, inconsistent numbers and mismatched owners/sym
     assert.throws(()=>parseRecommendations(body,{method:'momentum',mine:false,symbols:['AAPL','MSFT']}),/incomplete or inconsistent/);}
 });
 
+test('Compare rejects a joint leader outside the selected stocks', () => {
+  const symbols = ['AAPL', 'MSFT'];
+  const body = recommendationFixture();
+  body.leader_symbols.push('NVDA');
+  body.leading_count += 1;
+  assert.throws(
+    () => parseRecommendations(body, { method: 'momentum', mine: false, symbols }),
+    /incomplete or inconsistent/
+  );
+});
+
 test('unavailable data cannot smuggle a winner; profile flags need actual sector matches', () => {
   const body=recommendationFixture({mine:true});
   assert.equal(parseRecommendations(body,{method:'momentum',mine:true,symbols:['AAPL','MSFT']}).items[0].profile_match,true);

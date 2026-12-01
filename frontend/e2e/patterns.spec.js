@@ -6,15 +6,13 @@ test.afterEach(async ({ page }) => {
 });
 async function open(page) {
   await page.goto('/#/analysis?symbol=AAPL');
-  const details = page.locator('.analysis-patterns');
-  await expect(details).not.toHaveAttribute('open', '');
-  await details.locator('summary').click();
+  await page.getByRole('link', { name: '21-session analysis', exact: false }).click();
   await expect(panel(page)).toContainText('12 matched periods');
 }
 
-test('patterns expand within Analysis, retain horizon and highlight examples', async ({ page }) => {
+test('Analysis links to one patterns page with horizon and inspectable examples', async ({ page }) => {
   await open(page);
-  await expect(page).toHaveURL(/analysis.*patterns=1/);
+  await expect(page).toHaveURL(/predictions.*horizon=21/);
   const five = panel(page).getByRole('button', { name: '5 sessions', exact: true });
   await five.click();
   await expect(five).toHaveAttribute('aria-pressed', 'true');
@@ -82,16 +80,17 @@ test('recommendation search leads to a stock historical-pattern view', async ({ 
   await expect(page.getByRole('img', { name: /historical paths over 5 stored sessions/ })).toBeVisible();
 });
 
-test('an older visible chart blocks patterns until a joint refresh', async ({ page }) => {
-  await page.route('**/api/stocks/AAPL/prices?range=1mo', async route => {
+test('a changed pattern revision requires refreshing its stored snapshot', async ({ page }) => {
+  await open(page);
+  await page.route('**/api/stocks/*/patterns?*', async route => {
     const response = await route.fetch();
-    await route.fulfill({ json: { ...await response.json(), snapshot_id: 'different-price-revision' } });
+    const body = await response.json();
+    await route.fulfill({ json: { ...body, snapshot_id: 'changed' } });
   });
-  await page.goto('/#/analysis?symbol=AAPL&patterns=1');
-  await expect(page.getByRole('alert')).toContainText('Refresh the chart and patterns together');
-  await expect(panel(page)).toHaveCount(0);
-  await page.unroute('**/api/stocks/AAPL/prices?range=1mo');
-  await page.getByRole('button', { name: 'Refresh chart and patterns', exact: true }).click();
+  await panel(page).getByRole('button', { name: 'Refresh matches' }).click();
+  await expect(panel(page).getByRole('alert')).toContainText('stored history changed');
+  await page.unroute('**/api/stocks/*/patterns?*');
+  await page.getByRole('button', { name: 'Refresh history and matches', exact: true }).click();
   await expect(panel(page)).toContainText('12 matched periods');
 });
 

@@ -33,8 +33,12 @@ test('idea failures recover without hiding the full stock list', async ({ page }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test('ideas follow the stock list, share dropdown styling, and page through ranks', async ({ page }) => {
-  await page.route('**/api/research-ideas?*', route => {
+test('ideas follow the stock list, share dropdown styling, and page through ranks without scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 600 });
+  let release;
+  let pending;
+
+  await page.route('**/api/research-ideas?*', async route => {
     const params = new URL(route.request().url()).searchParams;
     const current = Number(params.get('page'));
     const method = params.get('method');
@@ -43,6 +47,7 @@ test('ideas follow the stock list, share dropdown styling, and page through rank
       metric_pct: method === 'momentum' ? 14 - i : i,
       as_of: '2026-11-25', series_revision: 'test-only', reason: 'Synthetic metric for pagination test.',
     }));
+    if (pending) await pending;
     return route.fulfill({ json: {
       calculation_version: 'research-ideas-v1', method, query: '', sectors: [],
       latest_session: '2026-11-25', matching_count: 14, eligible_count: 14,
@@ -60,12 +65,23 @@ test('ideas follow the stock list, share dropdown styling, and page through rank
   const table = await page.getByRole('table').boundingBox();
   expect((await panel.boundingBox()).y).toBeGreaterThan(table.y + table.height);
   const nav = panel.getByRole('navigation', { name: 'Research idea pages' });
-  await nav.getByRole('button', { name: /Next ideas/ }).click();
+  const next = nav.getByRole('button', { name: /Next ideas/ });
+  await next.scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => scrollY);
+  pending = new Promise(resolve => { release = resolve; });
+  await next.click();
+  await expect(panel).toHaveAttribute('aria-busy', 'true');
+  await expect(panel.locator('.idea-grid > li')).toHaveCount(6);
+  expect(Math.abs(await page.evaluate(() => scrollY) - before)).toBeLessThan(5);
+  pending = null;
+  release();
   await expect(panel).toContainText('Showing 7–12 of 14');
   await expect(panel).toContainText('Rank 7 by recent momentum');
+  expect(Math.abs(await page.evaluate(() => scrollY) - before)).toBeLessThan(5);
   await nav.getByRole('button', { name: /Next ideas/ }).click();
   await expect(panel).toContainText('Showing 13–14 of 14');
   await expect(nav.getByRole('button', { name: /Next ideas/ })).toBeDisabled();
+  expect(Math.abs(await page.evaluate(() => scrollY) - before)).toBeLessThan(5);
   await panel.getByLabel('Find candidates by').selectOption('variability');
   await expect(panel).toContainText('Showing 1–6 of 14');
   await expect(panel).toContainText('Rank 1 by lower variability');

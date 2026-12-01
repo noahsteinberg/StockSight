@@ -81,8 +81,11 @@ export default function App() {
   useEffect(() => {
     if (route.legacyDestination) window.location.replace(route.legacyDestination);
   }, [route.legacyDestination]);
+  const title = route.page === 'predictions' ? `Historical patterns for ${symbol}` : pageTitles[route.page] || 'Page not found';
   useEffect(() => {
-    document.title = `${pageTitles[route.page] || 'Page not found'} | StockSight`;
+    document.title = `${title} | StockSight`;
+  }, [title]);
+  useEffect(() => {
     main.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }, [focusKey, route.page]);
@@ -185,7 +188,7 @@ export default function App() {
       {route.page === 'compare' && <Compare symbols={route.compare.symbols} range={route.compare.range ?? preferences.defaultRange ?? '1y'} linkRange={route.compare.range} selection={compareSelection} onOpen={selectStock} preferences={preferences} />}
       {route.page === 'dashboard' && <Dashboard watchlist={watchlist} selection={compareSelection} onOpen={selectStock}
         invite={account.isAuthenticated && preferences.data?.saved === false && !inviteDismissed} onDismissInvite={() => setInviteDismissed(true)} />}
-      {route.page === 'recommendations' && <Recommendations preferences={preferences} watchlist={watchlist} selection={compareSelection} />}
+      {route.page === 'recommendations' && <Recommendations filters={route.recommendations} preferences={preferences} watchlist={watchlist} selection={compareSelection} />}
       {route.page === 'predictions' && <Predictions symbol={symbol} horizon={route.patternHorizon} />}
       {route.page === 'methodology' && <Methodology />}
       {route.page === 'preferences' && <Preferences preferences={preferences} />}

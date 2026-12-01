@@ -45,6 +45,7 @@ export function parseRecommendations(body, { method, mine, symbols = [], page = 
     if (body.reason !== null || !body.eligible_count || !body.leading_count || !date(body.latest_session)) fail();
     if (page === 1) {
       const top = body.items[0]?.display_metric_pct;
+      if (symbols.length && body.leader_symbols.some(leader => !body.items.some(item => item.symbol === leader))) fail();
       if (top === undefined || body.items.some(i => body.leader_symbols.includes(i.symbol) !== (i.display_metric_pct === top))) fail();
     }
   } else if (body.status !== 'unavailable' || !['no_profile_sectors', 'no_candidates', 'incomplete_comparison'].includes(body.reason) || body.leading_count || body.leader_symbols.length) fail();

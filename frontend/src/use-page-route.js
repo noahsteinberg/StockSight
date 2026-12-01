@@ -25,8 +25,15 @@ export default function usePageRoute() {
     symbol: symbol && /^[A-Z][A-Z0-9.^=-]{0,15}$/.test(symbol) ? symbol : null,
     patternHorizon: patternHorizon(params.get('horizon')),
     patternOpen: params.get('patterns') === '1',
-    legacyDestination: path === 'performance' ? '#/methodology' : null,
+    legacyDestination: path === 'performance' ? '#/methodology' : path === 'analysis' && params.get('patterns') === '1' && symbol ? `#/predictions?symbol=${encodeURIComponent(symbol)}&horizon=${patternHorizon(params.get('horizon'))}` : null,
     // Explore list state lives in the URL so back/forward and shared links work.
+    recommendations: {
+      method: params.get('method') === 'variability' ? 'variability' : 'momentum',
+      mine: params.get('mine') === '1',
+      sector: sectorNames.includes(params.get('sector')) ? params.get('sector') : '',
+      query: (params.get('q') || '').trim().slice(0, 40),
+      page: Number.isInteger(requestedPage) && requestedPage >= 1 && requestedPage <= 1000 ? requestedPage : 1,
+    },
     explore: {
       query: (params.get('q') || '').trim().slice(0, 40),
       page: Number.isInteger(requestedPage) && requestedPage >= 1 && requestedPage <= 1000 ? requestedPage : 1,

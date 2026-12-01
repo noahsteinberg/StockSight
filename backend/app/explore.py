@@ -103,6 +103,23 @@ def _item(symbol, stored_name, exchange, last, previous, as_of, revision):
     )
 
 
+def newest_bar():
+    return (
+        select(DailyBar)
+        .where(DailyBar.series_id == PriceSeries.id)
+        .order_by(DailyBar.session_date.desc())
+        .limit(1)
+        .correlate(PriceSeries)
+    )
+
+
+def catalog_latest_session():
+    latest_date = (
+        newest_bar().with_only_columns(DailyBar.session_date).scalar_subquery()
+    )
+    return select(func.max(latest_date)).select_from(PriceSeries).correlate(None)
+
+
 def explore_database(
     engine: Engine,
     query: str,
@@ -115,13 +132,7 @@ def explore_database(
 ) -> ExplorePage:
     # `sectors` (private discovery) widens the filter to any of several sectors.
     chosen = sectors if sectors is not None else ([sector] if sector else [])
-    newest = (
-        select(DailyBar)
-        .where(DailyBar.series_id == PriceSeries.id)
-        .order_by(DailyBar.session_date.desc())
-        .limit(1)
-        .correlate(PriceSeries)
-    )
+    newest = newest_bar()
     latest_close = newest.with_only_columns(DailyBar.close).scalar_subquery()
     previous_close = (
         newest.with_only_columns(DailyBar.close).offset(1).scalar_subquery()
@@ -154,9 +165,7 @@ def explore_database(
             if query or chosen
             else total_supported
         )
-        latest_session = session.scalar(
-            select(func.max(latest_date)).select_from(PriceSeries)
-        )
+        latest_session = session.scalar(catalog_latest_session())
         rows = session.execute(
             filtered.add_columns(latest_close, previous_close, latest_date)
             .order_by(*ordering)

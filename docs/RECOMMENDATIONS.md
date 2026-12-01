@@ -100,3 +100,16 @@ Repeat against a running feature backend:
 Return the local UI and PR for Noah's review. Do not merge/deploy as part of this
 task. Updating this educational scope does not complete the original predictive
 MVP; course/rubric agreement and hosted acceptance remain explicit team tasks.
+
+
+## Public result reuse
+
+Public recommendation and research-idea responses use a process-local cache
+bounded to 32 entries. Each lookup reads series identifiers, fingerprints and
+import/update timestamps. The incremental writer commits its updated timestamp
+with its bars, so appended sessions and corrected closes invalidate reuse on
+the next request. Method, filters, selected symbols and page are part of the
+key. Errors are never inserted. Private saved-sector responses bypass this
+cache and retain owner-scoped request handling. A server restart or eviction
+requires a fresh calculation. This cache is an optimization of stored reads;
+no materialized ranking table or daily warm-up job is required.

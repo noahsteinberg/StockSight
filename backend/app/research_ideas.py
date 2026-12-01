@@ -10,9 +10,10 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session, aliased
 
 from app.db import DailyBar, PriceSeries, StockRecord, series_revision
-from app.explore import _matches
+from app.explore import _matches, catalog_latest_session
 from app.market import fixture_snapshot_id, load_bars
 from app.patterns import recorded_event
+from app.public_snapshot import public_snapshot
 from app.stock_metadata import company_name, profile_for, symbols_in_sector
 
 IdeaMethod = Literal["momentum", "variability"]
@@ -97,6 +98,19 @@ def make_ideas(groups, latest, query, sectors, method, page=1):
 
 
 def research_ideas(engine, query, sectors, method, *, private=False, page=1):
+    def calculate():
+        return _research_ideas(
+            engine, query, sectors, method, private=private, page=page
+        )
+
+    if private:
+        return calculate()
+    return public_snapshot(
+        engine, ("research_ideas", (query, tuple(sectors), method, page)), calculate
+    )
+
+
+def _research_ideas(engine, query, sectors, method, *, private=False, page=1):
     if engine is None:
         profile = profile_for("AAPL")
         bars = load_bars()
@@ -153,17 +167,10 @@ def research_ideas(engine, query, sectors, method, *, private=False, page=1):
     with Session(engine) as session:
         # One repeatable-read statement includes the universe cutoff and metadata.
         statement = statement.add_columns(
-            select(func.max(DailyBar.session_date))
-            .correlate(None)
-            .scalar_subquery()
-            .label("latest")
+            catalog_latest_session().scalar_subquery().label("latest")
         )
         rows = session.execute(statement).all()
-        latest = (
-            rows[0].latest
-            if rows
-            else session.scalar(select(func.max(DailyBar.session_date)))
-        )
+        latest = rows[0].latest if rows else session.scalar(catalog_latest_session())
         grouped = {}
         for row in rows:
             series, name = row[0], row[1]

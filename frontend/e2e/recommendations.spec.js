@@ -57,3 +57,53 @@ test('real fixture recommendations support search, filters and a phone layout',a
   await expect(page.locator('.recommendation-candidate')).toHaveCount(1);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+
+test('Back restores the recommendation shortlist after inspecting historical patterns', async ({ page }) => {
+  await page.goto('/#/recommendations');
+  await page.getByLabel('Recommend by').selectOption('variability');
+  await page.getByLabel('Filter by ticker or company').fill('AAPL');
+  await page.getByRole('button', { name: 'Apply search' }).click();
+  await expect(page).toHaveURL(/q=AAPL/);
+  await page.getByRole('link', { name: '5-session examples for AAPL' }).click();
+  await expect(page.getByRole('heading', { name: 'Historical patterns for AAPL' })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByLabel('Recommend by')).toHaveValue('variability');
+  await expect(page.getByLabel('Filter by ticker or company')).toHaveValue('AAPL');
+  await expect(page.locator('.recommendation-candidate')).toHaveCount(1);
+});
+
+test('pagination retains the panel height and scroll position while loading', async ({ page }) => {
+  let release;
+  const waiting = new Promise(resolve => { release = resolve; });
+  await page.route('**/api/recommendations?*', async route => {
+    const number = Number(new URL(route.request().url()).searchParams.get('page'));
+    const source = new URL(route.request().url());
+    source.searchParams.set('page', '1');
+    const response = await route.fetch({ url: source.toString() });
+    const body = await response.json();
+    const template = body.items[0];
+    const symbols = Array.from({ length: 12 }, (_, index) => 'AAPL' + index);
+    const items = symbols.map(symbol => ({ ...template, symbol }));
+    Object.assign(body, {
+      page: number, matching_count: 12, eligible_count: 12, leading_count: 12,
+      leader_symbols: symbols,
+      series_revisions: Object.fromEntries(symbols.map(symbol => [symbol, template.series_revision])),
+      items: items.slice((number - 1) * 6, number * 6),
+    });
+    if (number === 2) await waiting;
+    await route.fulfill({ json: body });
+  });
+  await page.setViewportSize({ width: 1000, height: 600 });
+  await page.goto('/#/recommendations');
+  await expect(page.locator('.recommendation-candidate')).toHaveCount(6);
+  const next = page.getByRole('button', { name: 'Next recommendations' });
+  await next.scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => scrollY);
+  await next.click();
+  await expect(page.locator('.recommendation-results')).toHaveAttribute('aria-busy', 'true');
+  await expect(page.locator('.recommendation-candidate')).toHaveCount(6);
+  expect(Math.abs(await page.evaluate(() => scrollY) - before)).toBeLessThan(5);
+  release();
+  await expect(page.getByText('Page 2 of 2', { exact: true })).toBeVisible();
+  expect(Math.abs(await page.evaluate(() => scrollY) - before)).toBeLessThan(5);
+});

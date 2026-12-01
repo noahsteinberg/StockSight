@@ -12,9 +12,10 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session, aliased
 
 from app.db import DailyBar, PriceSeries, StockRecord, series_revision
-from app.explore import _matches
+from app.explore import _matches, catalog_latest_session
 from app.market import ADJUSTMENT, SOURCE, SOURCE_URL, fixture_snapshot_id, load_bars
 from app.patterns import recorded_event
+from app.public_snapshot import public_snapshot
 from app.research_ideas import IdeaMethod, metric
 from app.stock_metadata import company_name, profile_for, symbols_in_sector
 
@@ -203,6 +204,32 @@ def build_recommendations(
 def recommendations(
     engine, query, sectors, method, *, symbols=None, private=False, page=1
 ):
+    def calculate():
+        return _recommendations(
+            engine, query, sectors, method, symbols=symbols, private=private, page=page
+        )
+
+    if private:
+        return calculate()
+    return public_snapshot(
+        engine,
+        (
+            "recommendations",
+            (
+                query,
+                tuple(sectors),
+                method,
+                page,
+                tuple(symbols) if symbols is not None else None,
+            ),
+        ),
+        calculate,
+    )
+
+
+def _recommendations(
+    engine, query, sectors, method, *, symbols=None, private=False, page=1
+):
     """One bounded snapshot; compare reads only its selected stocks, not all bars."""
     if private and not sectors:
         return build_recommendations(
@@ -251,10 +278,7 @@ def recommendations(
             DailyBar.session_date,
             DailyBar.close,
             DailyBar.source_values,
-            select(func.max(DailyBar.session_date))
-            .correlate(None)
-            .scalar_subquery()
-            .label("latest"),
+            catalog_latest_session().scalar_subquery().label("latest"),
         )
         .select_from(PriceSeries)
         .join(StockRecord, StockRecord.symbol == PriceSeries.symbol)
@@ -279,11 +303,7 @@ def recommendations(
         )
     with Session(engine) as session:
         rows = session.execute(statement).all()
-        latest = (
-            rows[0].latest
-            if rows
-            else session.scalar(select(func.max(DailyBar.session_date)))
-        )
+        latest = rows[0].latest if rows else session.scalar(catalog_latest_session())
         grouped = {}
         for row in rows:
             series = row[0]
