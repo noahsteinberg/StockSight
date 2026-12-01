@@ -67,7 +67,11 @@ test('ideas follow the stock list, share dropdown styling, and page through rank
   expect((await panel.boundingBox()).y).toBeGreaterThan(table.y + table.height);
   const nav = panel.getByRole('navigation', { name: 'Research idea pages' });
   const next = nav.getByRole('button', { name: /Next ideas/ });
+  // Finish font/layout changes and Playwright's actionability scroll before
+  // measuring movement caused by the pagination request.
+  await page.evaluate(() => document.fonts.ready);
   await next.scrollIntoViewIfNeeded();
+  await next.click({ trial: true });
   const before = await page.evaluate(() => scrollY);
   pending = new Promise(resolve => { release = resolve; });
   await next.click();

@@ -1,5 +1,15 @@
 # StockSight current handoff
 
+## December 1 scroll-regression measurement follow-up
+
+The PR #31 release and production checks passed. Final release commit 50d972a
+passed frontend, backend and browser CI. An earlier merge-commit run reported
+7px movement in the Research ideas regression before its delayed pagination
+response was released. The test now waits for font layout and Playwright's
+button actionability scroll before recording the baseline. The threshold is
+unchanged. Three consecutive focused runs passed. This follow-up changes test
+setup and documentation only; application source is unchanged.
+
 ## December 1 PR #31 production release
 
 The supervising user approved the preview, publication, merge after passing
