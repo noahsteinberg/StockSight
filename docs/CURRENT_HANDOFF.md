@@ -1,5 +1,15 @@
 # StockSight current handoff
 
+## December 1 iPhone menu-link tap correction
+
+After PR #32 deployed, the supervising user confirmed that holding a portrait
+menu link shows its valid destination, but a normal tap closes the menu without
+navigating in both Safari and Chrome on iPhone. The menu now ignores a blur with
+no related focus target, which iPhone WebKit can emit during a tap. Explicit
+outside focus, outside pointer taps, Escape, successful hash navigation and
+breakpoint changes retain their existing close behavior. The focused mobile
+navigation test covers the null-related-target event before link activation.
+
 ## December 1 iPhone portrait-menu compatibility
 
 The supervising user reported that the hamburger menu opens on an iPhone but

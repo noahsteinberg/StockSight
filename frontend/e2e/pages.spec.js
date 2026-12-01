@@ -229,6 +229,8 @@ test('the mobile hamburger reveals the current page, supports Escape, and closes
   await expect(active).toBeFocused();
   await expect(active).toHaveAttribute('aria-current', 'page');
   await expect(active.locator('span')).toHaveCSS('opacity', '1');
+  await active.evaluate(element => element.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null })));
+  await expect(nav).toBeVisible();
   await active.press('Escape');
   await expect(nav).toBeHidden();
   await expect(toggle).toBeFocused();
