@@ -1,5 +1,34 @@
 # StockSight current handoff
 
+## November 30 production release of PR #28
+
+The supervising user authorized publishing, merging after checks and verifying
+deployment. All local review fixes were published as 9ae6397 with a source tree
+identical to the reviewed local files. Both PR-head workflows passed frontend,
+backend and full public/account browser checks. PR #28 merged as 537f717.
+
+Vercel production deployment dpl_4QAZAYy2G34QtLuyPGuRKTZDWxyZ reached READY and
+assigned stocksight-rose.vercel.app to that merge. Read-only production smoke
+passed frontend delivery, database readiness, price/indicator revision agreement,
+guest session behavior and private-route rejection.
+
+Production coverage passed all 494 stocks under both ranking methods across
+83 pages each, plus 248 grouped comparisons with chart/recommendation revision
+agreement. No errors or unavailable comparisons. The latest stored session was
+November 27. Patterns for AAPL/MSFT/ACN/BRK-B/ABNB/ZTS passed frontend validation
+at both horizons with date/revision agreement against their prices.
+
+Production Chromium verified Methodology's two columns and 8px title/subtitle
+gap, Financials recommendation pagination with zero scroll movement, ACN's
+plain-language historical summary and two-stock Compare. Financials results
+fit at 390/320px. No uncaught page errors were observed. The two-account hosted
+Auth0 walkthrough remains outstanding; CI account checks use isolated identities.
+Local preview remains a dated public-data copy on port 5177, with up to 504
+sessions per stock. No data migration or hosted-data write was part of release.
+
+This documentation-only follow-up records release evidence. Application source
+matches the verified PR merge.
+
 ## November 30 authorized release preparation
 
 The user authorized publishing all local fixes to PR #28, merging after checks
