@@ -18,19 +18,16 @@ export default function Predictions({ symbol, horizon }) {
     window.location.hash = patternHash(ticker, horizon);
   }
   return <section className="app-page predictions-page" aria-labelledby="predictions-title">
-    <div className="page-heading"><h1 id="predictions-title">Historical patterns for {symbol}</h1></div>
-    <p className="predictions-intro">Explore similar past periods and what followed over 5 or 21 trading sessions. These graphs describe historical outcomes, not a forecast.</p>
-    <div className="page-panel prediction-request">
-      <div><span className="note-label">SELECTED STOCK</span><h2>{symbol}</h2><a href={`#/analysis?symbol=${encodeURIComponent(symbol)}`}>View {symbol} analysis ↗</a></div>
-      <form className="prediction-search" onSubmit={event => { event.preventDefault(); open(value); }} noValidate>
-        <label htmlFor="prediction-ticker">Choose a stock</label>
-        <div><StockSearchInput id="prediction-ticker" value={value} invalid={error} errorId="prediction-search-error"
-          onChange={next => { setDraft({ symbol, value: next }); setError(''); }} onSelect={open}
-          onClear={() => setDraft({ symbol, value: '' })} />
-          <button type="submit">Open historical analysis</button></div>
-        {error && <p id="prediction-search-error" className="validation-error" role="alert">{error}</p>}
-      </form>
-    </div>
+    <div className="page-heading prediction-heading"><h1 id="predictions-title">Historical patterns for {symbol}</h1>
+      <a href={`#/analysis?symbol=${encodeURIComponent(symbol)}`}>View {symbol} analysis ↗</a></div>
+    <form className="prediction-search" onSubmit={event => { event.preventDefault(); open(value); }} noValidate>
+      <label htmlFor="prediction-ticker">Choose a stock</label>
+      <div><StockSearchInput id="prediction-ticker" value={value} invalid={error} errorId="prediction-search-error"
+        onChange={next => { setDraft({ symbol, value: next }); setError(''); }} onSelect={open}
+        onClear={() => setDraft({ symbol, value: '' })} />
+        <button type="submit">Open historical analysis</button></div>
+      {error && <p id="prediction-search-error" className="validation-error" role="alert">{error}</p>}
+    </form>
     <PatternResults key={symbol} symbol={symbol} horizon={horizon} />
   </section>;
 }

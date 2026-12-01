@@ -6,7 +6,8 @@ test('ideas supplement the full list and use the existing comparison tray', asyn
   await expect(panel.getByRole('link', { name: 'Research candidate AAPL Apple Inc.' })).toBeVisible();
   await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(1);
   await panel.getByLabel('Find candidates by').selectOption('variability');
-  await expect(panel).toContainText('daily variability over the last 20 stored changes');
+  await expect(panel).toContainText('Calmest day-to-day prices');
+  await expect(panel).toContainText('Typical daily swing, last 20 sessions');
   await panel.getByRole('button', { name: 'Research idea: Compare AAPL' }).click();
   await expect(page.getByRole('region', { name: 'Stocks selected for comparison' })).toContainText('AAPL');
   await page.getByLabel('Search ticker or company').fill('NOPE');

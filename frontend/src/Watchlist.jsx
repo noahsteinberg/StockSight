@@ -29,7 +29,7 @@ export default function Watchlist({ watchlist, selection, onOpen }) {
               <div className="table-scroll dashboard-table">
                 <table>
                   <caption className="sr-only">Your saved stocks</caption>
-                  <thead><tr><th scope="col">Stock</th><th scope="col">Stored close</th><th scope="col">Saved ? UTC</th><th scope="col">Actions</th></tr></thead>
+                  <thead><tr><th scope="col">Stock</th><th scope="col">Stored close</th><th scope="col">Saved (UTC)</th><th scope="col">Actions</th></tr></thead>
                   <tbody>
                     {matches.map(stock => (
                       <tr key={stock.symbol}>

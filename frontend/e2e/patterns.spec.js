@@ -94,6 +94,32 @@ test('a changed pattern revision requires refreshing its stored snapshot', async
   await expect(panel(page)).toContainText('12 matched periods');
 });
 
+test('hovering the chart reads one period beside the median and ranges; keys and clicks highlight it', async ({ page }) => {
+  await open(page);
+  const chart = panel(page).getByRole('img');
+  await chart.scrollIntoViewIfNeeded();
+  const box = await chart.boundingBox();
+  await page.mouse.move(box.x + box.width * .6, box.y + box.height * .4);
+  const tooltip = panel(page).locator('.pattern-tooltip');
+  await expect(tooltip).toContainText('sessions later');
+  await expect(tooltip).toContainText('Median');
+  await expect(tooltip).toContainText('Middle half');
+  await expect(tooltip).toContainText('All 12 periods');
+  await expect(panel(page).locator('.pattern-path.is-active')).toHaveCount(1);
+  await page.mouse.click(box.x + box.width * .6, box.y + box.height * .4);
+  await expect(panel(page).getByRole('button', { name: 'Clear highlight' })).toBeVisible();
+  await page.mouse.move(0, 0);
+  await expect(panel(page).getByRole('button', { name: 'Clear highlight' })).toBeVisible();
+  await panel(page).getByRole('button', { name: 'Clear highlight' }).click();
+  await chart.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(tooltip).toContainText('20 sessions later');
+  await page.keyboard.press('Home');
+  await expect(tooltip).toContainText('At the setup');
+  await page.keyboard.press('Escape');
+  await expect(tooltip).toHaveCount(0);
+});
+
 test('phone layout keeps patterns and examples inside the viewport', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await open(page);

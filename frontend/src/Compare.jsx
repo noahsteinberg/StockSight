@@ -120,8 +120,6 @@ export default function Compare({ symbols: requested, range, linkRange = range, 
       <p>They share fewer than two stored trading days, so there is no common window to compare.</p>
     </div>}
 
-    {symbols.length >= 2 && !comparison.error && <CompareRecommendations symbols={symbols} comparison={data} onReload={comparison.retry} preferences={preferences} />}
-
     {data && data.common_sessions > 0 && <div className="chart-card compare-card" aria-busy={comparison.loading}>
       <div className="compare-card-heading">
         <h2>Price change since {data.start}</h2>
@@ -149,5 +147,8 @@ export default function Compare({ symbols: requested, range, linkRange = range, 
       </div>
       <Notes data={data} />
     </div>}
+
+    {/* Below the chart so the comparison itself stays on the first screen. */}
+    {symbols.length >= 2 && !comparison.error && <CompareRecommendations symbols={symbols} comparison={data} onReload={comparison.retry} preferences={preferences} />}
   </section>;
 }

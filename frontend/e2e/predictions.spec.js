@@ -7,7 +7,7 @@ test('Analysis links open Predictions with the stock, horizon, graphs and reload
   await expect(page).toHaveURL(/#\/predictions\?symbol=AAPL&horizon=5$/);
   await expect(page.getByRole('heading', { name: 'Historical patterns for AAPL', exact: true })).toBeVisible();
   await expect(page.getByRole('img', { name: /historical paths over 5 stored sessions/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Predictions', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('link', { name: 'Historical patterns', exact: true })).toHaveAttribute('aria-current', 'page');
   await page.getByRole('button', { name: '21 sessions', exact: true }).click();
   await expect(page).toHaveURL(/horizon=21$/);
   await expect(page.getByRole('img', { name: /historical paths over 21 stored sessions/ })).toBeVisible();

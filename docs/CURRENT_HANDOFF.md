@@ -1,5 +1,29 @@
 # StockSight current handoff
 
+## December 1 readability increment (branch ux/readability-and-patterns-chart, not merged)
+
+Vlad approved these issue #30 items in chat: fix the Watchlist "Saved (UTC)"
+header; rename the Predictions navigation label and page title to "Historical
+patterns" with a distinct clock icon (route stays `#/predictions`); fix the
+Analysis market-quote footer that said the chart was "below"; move Compare's
+recommendation panel below the comparison chart. He declined removing Explore's
+Research ideas and changing the TradingView box.
+
+He also asked for more readable recommendation cards (Recommendations and
+Explore research ideas) and an interactive historical-pattern chart with less
+small text. Both lists now share `IdeaCard.jsx`: rank chip, large ticker, one
+coloured headline metric, footer actions; the per-card source line became one
+"Prices:" line under the grid. `PatternChart.jsx` replaces the inline chart:
+labelled axes, hover/tap/keyboard readout of one period beside the median,
+middle half and full range at that session, click or Enter to pin a period.
+The explorer now leads with one sentence and three stat tiles; setup details
+and source moved into "How matching works".
+
+Evidence (local, demo fixture via Playwright): lint clean, unit 9/9, default
+e2e 88/88 including a new chart hover/keyboard test. Visual check in Chromium
+against the local PostgreSQL copy at 1440x900 and 390x844. Not pushed, not
+deployed; awaiting Vlad's review before any PR.
+
 ## November 30 production release of PR #28
 
 The supervising user authorized publishing, merging after checks and verifying

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAccount } from './auth-context.js';
 import { WatchlistStar } from './AnalysisWatchlist.jsx';
 import { CompareToggle } from './CompareTray.jsx';
+import IdeaCard from './IdeaCard.jsx';
 
 function parseIdeas(body, method, page) {
   const finite = value => typeof value === 'number' && Number.isFinite(value);
@@ -68,9 +69,7 @@ export default function ResearchIdeas({ query, sector, mine, watchlist, selectio
         <option value="momentum">Recent momentum</option>
         <option value="variability">Lower historical variability</option>
       </select></label></div>
-    <p>Research suggestions follow the search and sector filters above.</p>
-    <p className="muted">{method === 'momentum' ? 'Stocks with the largest price changes over 20 stored sessions.' : 'Stocks with smaller day-to-day price swings over 20 stored changes.'} These describe past prices. Future returns and suitability have not been evaluated.</p>
-    <details><summary>How these suggestions are chosen</summary><p>Momentum measures percentage price change over 20 stored sessions. Variability measures the sample standard deviation of 20 daily percentage changes. Both require 21 valid closing prices through the newest stored date and exclude recorded split windows.</p></details>
+    <p className="research-ideas-intro">{method === 'momentum' ? 'Biggest price moves over the last 20 sessions' : 'Calmest day-to-day prices over the last 20 sessions'}, within the search and sector filters above. Past prices only, not a forecast.</p>
     {!allowed ? <p>Sign in to use your saved sectors, or turn off Use my preferences.</p>
       : !current && !data ? <p role="status">Finding research ideas…</p>
       : current?.error ? <div role="alert"><p>{current.error}</p><button type="button" onClick={() => setAttempt(value => value + 1)}>Retry research ideas</button></div>
@@ -81,19 +80,21 @@ export default function ResearchIdeas({ query, sector, mine, watchlist, selectio
         {!data.items.length && (shownPage > 1
           ? <p>This page has no candidates. <button type="button" onClick={() => choosePage(1)}>First ideas page</button></p>
           : <p>No candidates meet these filters and history requirements. Try another sector or clear your filters.</p>)}
-        <ol className="idea-grid" start={(shownPage - 1) * 6 + 1}>{data.items.map((item, index) => <li key={item.symbol}>
-          <span className="idea-rank">Rank {(shownPage - 1) * 6 + index + 1} by {method === 'momentum' ? 'recent momentum' : 'lower variability'}</span>
-          <a aria-label={`Research candidate ${item.symbol} ${item.name}`} href={`#/analysis?symbol=${encodeURIComponent(item.symbol)}`}><strong>{item.symbol}</strong> {item.name}</a>
-          <span className="muted">{item.sector || 'Sector unknown'}</span>
-          <p>{item.reason}</p>
-          <div className="row-actions"><a href={`#/analysis?symbol=${encodeURIComponent(item.symbol)}`}>View analysis</a>
-            <WatchlistStar symbol={item.symbol} watchlist={watchlist} context="Research idea" /><CompareToggle symbol={item.symbol} selection={selection} context="Research idea" /></div>
-        </li>)}</ol>
+        <ol className="idea-grid" start={(shownPage - 1) * 6 + 1}>{data.items.map((item, index) => {
+          const rank = (shownPage - 1) * 6 + index + 1;
+          return <IdeaCard key={item.symbol} symbol={item.symbol} name={item.name} sector={item.sector} rank={rank}
+            rankLabel={`Rank ${rank} by ${method === 'momentum' ? 'recent momentum' : 'lower variability'}`}
+            linkLabel={`Research candidate ${item.symbol} ${item.name}`} method={method} value={item.metric_pct}
+            actions={<><WatchlistStar symbol={item.symbol} watchlist={watchlist} context="Research idea" /><CompareToggle symbol={item.symbol} selection={selection} context="Research idea" /></>}>
+            <a className="idea-card-link" href={`#/analysis?symbol=${encodeURIComponent(item.symbol)}`}>View analysis</a>
+          </IdeaCard>;
+        })}</ol>
         {data.eligible_count > 6 && <nav className="explore-pages" aria-label="Research idea pages">
           <button type="button" disabled={loading || shownPage === 1} onClick={() => choosePage(shownPage - 1)}>‹ Previous ideas</button>
           <span>Page {shownPage} of {Math.ceil(data.eligible_count / 6)}</span>
           <button type="button" disabled={loading || shownPage * 6 >= data.eligible_count} onClick={() => choosePage(shownPage + 1)}>Next ideas ›</button>
         </nav>}
       </>}
+    <details className="recommendation-method"><summary>How these suggestions are chosen</summary><p>Momentum measures percentage price change over 20 stored sessions. Variability measures the sample standard deviation of 20 daily percentage changes. Both require 21 valid closing prices through the newest stored date and exclude recorded split windows. These describe past prices; future returns and suitability have not been evaluated.</p></details>
   </section>;
 }

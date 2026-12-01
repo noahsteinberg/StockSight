@@ -17,19 +17,20 @@ import useWatchlist from './use-watchlist.js';
 import usePreferences from './use-preferences.js';
 import usePageRoute from './use-page-route.js';
 
-// Predictions hosts historical examples; recommendations keep their own rules.
+// The 'predictions' route hosts historical-pattern examples (shown as "Historical
+// patterns"); recommendations keep their own rules.
 const pages = [
   ['dashboard', 'Dashboard', 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'],
   ['explore', 'Explore', 'M17 10.5a6.5 6.5 0 1 1-13 0a6.5 6.5 0 0 1 13 0M20 20l-4.9-4.9'],
   ['analysis', 'Analysis', 'M4 4v16h16M7 15l4-5 4 2 5-6'],
-  ['predictions', 'Predictions', 'M4 19h16M5 15l4-5 4 3 6-8M15 5h4v4'],
+  ['predictions', 'Historical patterns', 'M3.5 12a8.5 8.5 0 1 0 2.5-6M3 3.5V8h4.5M12 7.5V12l3 2'],
   ['recommendations', 'Recommendations', 'M4 19h16M5 15l4-4 4 2 6-8M15 5h4v4'],
   ['compare', 'Compare', 'M4 20V10M10 20V4M16 20v-7M22 20H2'],
   ['methodology', 'Methodology', 'M6 4h9l3 3v13H6zM14 4v4h4M9 12h6m-6 4h6'],
 ];
 const pageTitles = {
   ...Object.fromEntries(pages.map(([page, label]) => [page, label])),
-  predictions: 'Predictions', performance: 'Model performance', preferences: 'Research preferences',
+  predictions: 'Historical patterns', performance: 'Model performance', preferences: 'Research preferences',
   settings: 'Settings',
   login: 'Log in', signup: 'Create an account', 'reset-password': 'Reset password',
 };
