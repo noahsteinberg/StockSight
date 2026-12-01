@@ -1,5 +1,58 @@
 # StockSight current handoff
 
+## December 1 PR #31 release authorization
+
+The supervising user reviewed the preview and authorized publishing the local
+account assertion correction and View patterns behavior, merging after fresh
+CI passes and verifying production. Existing account test evidence is 31/31;
+the stock-picker browser cases, lint and build passed. Release is in progress.
+
+## December 1 approved stock-picker button behavior
+
+The supervising user approved renaming the Historical patterns submit action
+to "View patterns" and enabling it only for a different valid ticker. Empty,
+invalid and same-symbol inputs (including case/whitespace variants) disable it.
+Submitting the current symbol with Enter leaves the route alone. Selecting
+an autocomplete suggestion still opens it immediately and preserves the horizon.
+
+Verified live preview ACN to MSFT at 21 sessions, with disabled state restored
+after navigation. Lint/build and both predictions browser cases passed,
+including the updated picker-state checks and existing autocomplete path.
+Committed locally on review/pr31-local for preview at port 5181.
+
+## December 1 PR #31 local account-test correction and data check
+
+Updated the stale preferences assertion from "Profile match" to the approved
+"Your sectors" card label. The full isolated account/embedded/preferences
+browser suite passed 31/31 locally. This correction is committed locally;
+the published PR checks still refer to the earlier head.
+
+Compared all 494 preview stocks with production using Explore pagination.
+Latest stored dates, closes and daily-change values agreed for every symbol.
+Both stores ended November 27. The preview has at most 504 sessions per stock,
+so historical-match examples and Max history can differ from production's
+longer histories. The preview UI is the current PR #31 source. The latest
+scheduled refresh run visible on GitHub was November 28, successful.
+
+## December 1 local review preview of PR #31
+
+Checked out PR #31 head 0c44a9d on review/pr31-local. Preview is running at
+http://127.0.0.1:5181 with the unchanged backend on 8007 and the existing
+494-stock public SQLite snapshot through November 27 (up to 504 sessions).
+This is a dated review copy. Account actions are outside this preview evidence.
+
+GitHub frontend/backend checks passed. Both browser CI jobs failed in the
+account suite: preferences.spec.js:114 still expects "Profile match" while the
+new card renders "Your sectors". The inspected PR job passed all 88 public
+browser tests and 30 account tests, with this one failure. Update the assertion
+to the approved label and rerun the full account suite before merge.
+
+Local Chromium reached Recommendations, Explore, ACN Historical patterns and
+two-stock Compare. The interactive chart was focusable and accepted ArrowRight.
+At 390px there was no horizontal overflow on the patterns page and no uncaught
+page errors. Application source, PR and production were not changed by this
+preview task. The local documentation commit records the current review state.
+
 ## December 1 readability increment (branch ux/readability-and-patterns-chart, not merged)
 
 Vlad approved these issue #30 items in chat: fix the Watchlist "Saved (UTC)"
