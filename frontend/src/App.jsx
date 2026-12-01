@@ -109,12 +109,14 @@ export default function App() {
     document.addEventListener('pointerdown', closeOutside);
     document.addEventListener('keydown', closeOnEscape);
     window.addEventListener('hashchange', close);
-    mobile.addEventListener('change', close);
+    if (mobile.addEventListener) mobile.addEventListener('change', close);
+    else mobile.addListener(close);
     return () => {
       document.removeEventListener('pointerdown', closeOutside);
       document.removeEventListener('keydown', closeOnEscape);
       window.removeEventListener('hashchange', close);
-      mobile.removeEventListener('change', close);
+      if (mobile.removeEventListener) mobile.removeEventListener('change', close);
+      else mobile.removeListener(close);
     };
   }, [menuOpen]);
   useEffect(() => {

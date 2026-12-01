@@ -1,5 +1,15 @@
 # StockSight current handoff
 
+## December 1 iPhone portrait-menu compatibility
+
+The supervising user reported that the hamburger menu opens on an iPhone but
+its destination links do not navigate in either Safari or Chrome. Desktop and
+Chromium touch emulation navigate correctly. The mobile-menu effect now uses
+the legacy MediaQueryList listener API when `addEventListener` is unavailable,
+while retaining the existing path for modern browsers. This is a compatibility
+fallback only; routes, layout and desktop behavior are unchanged. Publication
+is awaiting the focused navigation check and pull-request review.
+
 ## December 1 scroll-regression measurement follow-up
 
 The PR #31 release and production checks passed. Final release commit 50d972a
