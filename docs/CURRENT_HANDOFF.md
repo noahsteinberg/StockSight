@@ -1,5 +1,35 @@
 # StockSight current handoff
 
+## December 1 PR #31 production release
+
+The supervising user approved the preview, publication, merge after passing
+checks and deployment. Published the local stock-picker correction and stale
+account assertion fix as dd952e1. Both push and PR workflows passed frontend,
+backend, 88 public browser cases and 31 account/embedded/preferences cases.
+PR #31 merged as 4ce328e.
+
+Vercel deployment dpl_GZBqVxickc1PS4uCGXwcJP3wwYi7 reached READY and assigned
+stocksight-rose.vercel.app to the merge. Production smoke passed frontend/API
+delivery, database readiness, AAPL price/indicator agreement and guest/private
+boundaries. Latest stored session observed was November 27.
+
+Production Chromium verified six redesigned recommendation cards, the disabled
+current-stock View patterns action, ACN-to-MSFT submission retaining 21 sessions,
+the keyboard chart readout and Enter pinning, and Compare's verdict below the
+chart. Historical patterns and Explore fit at 390/320px. No uncaught page errors
+were observed. These checks used public data; real two-account hosted Auth0
+acceptance remains separate from the isolated CI account evidence.
+
+The preview at port 5181 uses a dated local copy of 494 stocks with up to 504
+sessions each. Its latest prices and daily changes matched production across
+all 494 tickers during the preview review. Full Max history and historical
+matches can differ from production's longer histories. No migration, dependency,
+API or stored-data changes were included in PR #31. Audit issue #30 remains an
+optional suggestions backlog assigned to Vlad, with its other proposals deferred.
+
+This documentation follow-up records release evidence. Application source
+matches the verified merge.
+
 ## December 1 PR #31 release authorization
 
 The supervising user reviewed the preview and authorized publishing the local
