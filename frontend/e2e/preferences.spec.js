@@ -111,7 +111,7 @@ test('recommendations use each account saved sectors without leaking another pro
   await signIn(page);
   await page.getByLabel('Use my saved sectors').check();
   await expect(page.locator('.recommendation-candidate')).toHaveCount(1);
-  await expect(page.locator('.recommendation-candidate')).toContainText('Profile match');
+  await expect(page.locator('.recommendation-candidate')).toContainText('Your sectors');
   await page.getByRole('button',{name:'Sign out',exact:true}).click();
   await expect(page.getByLabel('Use my saved sectors')).toBeDisabled();
   await page.evaluate(()=>sessionStorage.setItem('stocksight:e2e-next-user','bob'));

@@ -242,14 +242,14 @@ test('Compare and the Explore tray fit phone and desktop widths', async ({ page 
   }
 });
 
-test('recommendations sit above the price comparison without inventing model outputs', async ({ page }) => {
+test('recommendations sit below the price comparison without inventing model outputs', async ({ page }) => {
   await mockApis(page);
   await page.goto('/#/compare?symbols=TST000,TST001');
   const panel = page.getByRole('region', { name: 'Which stock stands out?' });
   await expect(panel).toContainText('No recommendations match these choices');
   await expect(panel.locator('.recommendation-verdict')).toHaveCount(0);
   const chart = page.getByRole('img', { name: /Price change indexed to 100/ });
-  expect((await panel.boundingBox()).y).toBeLessThan((await chart.boundingBox()).y);
+  expect((await panel.boundingBox()).y).toBeGreaterThan((await chart.boundingBox()).y);
 });
 
 test('the Add box suggests supported stocks and adds the one picked', async ({ page }) => {

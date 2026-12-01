@@ -65,7 +65,7 @@ export default function MarketQuote({ symbol, asOf, replaying = false }) {
       </div>}
       <div className="market-quote-footer">
         {symbolURL && <a href={symbolURL} target="_blank" rel="noopener noreferrer">{symbol} by TradingView ↗</a>}
-        <p>Historical chart{asOf ? ` through ${asOf}` : ''} below uses stored daily prices.</p>
+        <p>The historical chart above uses stored daily prices{asOf ? ` through ${asOf}` : ''}.</p>
       </div>
     </section>
   );
