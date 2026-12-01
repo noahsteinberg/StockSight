@@ -35,11 +35,19 @@ function syntheticExplore(url) {
     symbol: `TST00${index}`, name: null, exchange: null, sector: null, sub_industry: null, last_close: 10 + index, as_of: '2025-03-01',
     daily_change_pct: 1, series_revision: 'f'.repeat(64),
   }));
-  return { query: '', sector: null, page, page_size: pageSize, total_supported: 6, total_matching: 6, latest_session: '2025-03-01', items: page === 1 ? items : [] };
+  return { query: '', sector: null, page, page_size: pageSize, total_supported: 6, total_matching: 6, latest_session: '2025-03-01', items: items.slice((page - 1) * pageSize, page * pageSize) };
 }
 
 async function mockApis(page, change) {
   const requests = [];
+  await page.route('**/api/recommendations?*', route => {
+    const p = new URL(route.request().url()).searchParams;
+    return route.fulfill({ json: { calculation_version: 'historical-recommendations-v1',
+      method: p.get('method'), scope: 'comparison', requested_symbols: p.get('symbols').split(','),
+      profile_applied: false, sectors: [], latest_session: '2025-01-01', status: 'unavailable', reason: 'no_candidates',
+      matching_count: 0, eligible_count: 0, leading_count: 0, leader_symbols: [], series_revisions: {},
+      page: 1, page_size: 6, items: [], exclusions: [] } });
+  });
   await page.route('**/api/explore?*', route => route.fulfill({ json: syntheticExplore(route.request().url()) }));
   await page.route('**/api/compare?*', route => {
     requests.push(new URL(route.request().url()).searchParams);
@@ -123,8 +131,12 @@ test('the chart reads values by keyboard and pointer', async ({ page }) => {
   await expect(readout).toContainText('2025-01-21 TST000 110.0 TST001 80.0');
   await expect(readout).toContainText('Latest');
   await page.evaluate(() => document.fonts.ready);
-  const before = await chart.boundingBox();
+  // Recommendations now precede the chart. Finish their layout and reveal the
+  // plot before measuring: normal focus scrolling is not a readout layout shift.
+  await expect(page.getByRole('heading', { name: 'No recommendations match these choices' })).toBeVisible();
+  await chart.scrollIntoViewIfNeeded();
   await chart.focus();
+  const before = await chart.boundingBox();
   await chart.press('End');
   await expect(readout).toContainText('2025-01-21 TST000 110.0 TST001 80.0');
   await chart.press('ArrowLeft');
@@ -230,20 +242,12 @@ test('Compare and the Explore tray fit phone and desktop widths', async ({ page 
   }
 });
 
-test('research signals are listed separately from the price comparison', async ({ page }) => {
+test('recommendations sit above the price comparison without inventing model outputs', async ({ page }) => {
   await mockApis(page);
-  // Synthetic TST tickers: one typed "unavailable" and one unsupported (real API 404).
-  await page.route('**/api/stocks/TST000/signals?*', route => route.fulfill({ json: {
-    schema_version: '1', ticker: 'TST000', status: 'unavailable', unavailable_reason: 'model_not_approved',
-    message: 'No approved model signal is available.', target_kind: null, horizon_sessions: 1, as_of_session: null,
-    target_session: null, published_at: null, direction: null, raw_score: null, probability: null, signal_strength: null,
-    universe_percentile: null, risk_level: null, model_version: null, data_snapshot: null, provenance: null,
-  } }));
   await page.goto('/#/compare?symbols=TST000,TST001');
-  const panel = page.getByRole('region', { name: 'Research signals' });
-  await expect(panel.getByRole('listitem').filter({ hasText: 'TST000' })).toHaveText('TST000 no approved model');
-  await expect(panel.getByRole('listitem').filter({ hasText: 'TST001' })).toHaveText('TST001 not supported');
-  // Shown in the chart header, so it is visible together with the chart.
+  const panel = page.getByRole('region', { name: 'Which stock stands out?' });
+  await expect(panel).toContainText('No recommendations match these choices');
+  await expect(panel.locator('.recommendation-verdict')).toHaveCount(0);
   const chart = page.getByRole('img', { name: /Price change indexed to 100/ });
   expect((await panel.boundingBox()).y).toBeLessThan((await chart.boundingBox()).y);
 });

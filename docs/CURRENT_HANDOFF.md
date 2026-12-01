@@ -1,5 +1,329 @@
 # StockSight current handoff
 
+## November 30 authorized release preparation
+
+The user authorized publishing all local fixes to PR #28, merging after checks
+pass, and verifying production. Tightened the Methodology title-to-introduction
+gap and added space below the introduction. Release verification is in progress.
+
+## November 30 Research ideas pagination
+
+Applied the recommendation pagination behavior to Research ideas. Settled cards
+remain visible only for the same filters, ranking method, account and retry
+attempt while a new page loads. The panel retains its minimum height and opts
+out of scroll anchoring. Pending pagination disables Next/Previous. Changing
+filters or method resets the page and reserved height.
+Three Research ideas browser tests passed, including delayed loading and stable
+scroll through the short final page. Frontend lint and production build passed.
+
+## November 30 recommendation pagination scroll fix
+
+Next/Previous retain settled cards only for the same filters and account while
+the next page loads. The panel keeps its prior minimum height during pagination
+and disables browser scroll anchoring within its results, preventing both
+loading collapse and shorter-page jumps. Controls show the settled page and
+disable paging while pending. Changing filters clears the reserved height.
+A delayed-response Chromium regression verifies stable scroll during loading
+and after replacement. The five existing recommendation cases passed, and the
+new regression passed after its fixture setup correction. Lint/build passed.
+
+## November 30 Methodology layout clarification
+
+The user requested two columns with independently stacked cards to remove
+the row gaps caused by unequal card heights. Methodology now uses two CSS
+columns on desktop and one on phones. Rank labels name recent momentum or
+smaller historical swings. Methodology explicitly explains both formulas,
+ordering, opt-in saved sectors, stored-data revision invalidation and when an
+open page fetches updates. The local review copy remains a dated snapshot.
+
+## November 30 user walkthrough improvements
+
+The user requested faster Explore ideas, compact recommendation cards, aligned
+sector/search filters, clear ranks, Methodology repairs and an understandable
+stock-specific historical summary. Analysis now links to the single full
+historical-pattern page. Legacy expanded-Analysis links redirect there.
+Recommendation cards show bold top labels and numbered positions for the
+selected rule. Methodology uses one reading column with matching, ranking and
+preference effects explained.
+
+Public ranking reuse is bounded and keyed to series revisions plus request
+filters. Private requests bypass it. A new repeat-request test verifies that a
+cache hit reads only revisions; the normal-writer regression verifies that
+updated prices invalidate the old ranking. Local real-data Research ideas
+timings were 0.868/0.017 seconds (first/repeat momentum) and 0.583/0.041 seconds
+(variability). These are local SQLite timings, not hosted latency evidence.
+
+The plain-language summary is rendered directly from returned stock metrics,
+matched counts, median and quartiles. It states what occurred in selected past
+examples and explains how to use the spread. Saved sectors remain opt-in;
+default chart range and browser indicator defaults apply in their existing
+views. Purpose and research horizon remain clearly labeled future settings.
+Five private-preference browser regressions passed. Chromium verified the
+Financials filter and cards at 1440/768/390/320 pixels and Methodology at phone
+width without horizontal page overflow. Preview remains on port 5177. Backend pytest passed 227 with three skips; Ruff, frontend lint and production build passed. Eleven focused pattern/recommendation browser cases and five account-preference cases passed. The broader page/navigation run passed its 19 other cases; its missing setup in a rewritten pattern test was corrected and that group passed on rerun. Existing bundle-size and third-party iframe warnings remain.
+
+## November 30 approved historical-patterns and recommendations fixes
+
+The supervising user chose **Historical patterns for [ticker]** for the results
+heading. Predictions remains in navigation. The tab title follows the ticker.
+Recommendations retains the applied method, search, sector selection and page
+in the current history entry. Browser Back restores the shortlist. Saved-sector
+links carry only the opt-in flag. A guest can explicitly return to public
+results. Refresh rankings reads the current stored closes again.
+
+Compare validates that every named leader belongs to the displayed comparison.
+Explore, ideas and recommendations now share the indexed per-series latest-date
+lookup. SQLite's query plan used the composite bar index for the cutoff and the
+21-close window. Production PostgreSQL timings are still outstanding.
+
+The review preview at http://127.0.0.1:5177 uses the feature code and a separate
+SQLite copy of public production OHLCV and recorded split events, capped at 504
+sessions per stock. The source price and comparison revisions agreed during
+copying. It covers 494 stocks through November 27. Port 5173 is the AAPL demo.
+Local data and reports live under ignored .local-data. The GitHub Action updates
+the production store; the review copy is a dated snapshot. The latest scheduled
+run checked was [November 28](https://github.com/noahsteinberg/StockSight/actions/runs/46160416885).
+
+Both recommendation methods returned all 494 stocks exactly once across 83
+pages each. All 248 grouped comparisons agreed with the chart revisions. Both
+pattern windows passed for every stock (988 available, zero errors). The
+ranking sweep initially timed out while the full pattern sweep was also
+running on this machine; the complete independent sweep passed. A 390px
+Chromium run on real MSFT prices verified refresh, the 21-session graph, Back
+and a two-stock verdict with no uncaught page errors or horizontal overflow.
+
+Local verification passed frontend lint and build, nine Node tests, and 21 focused public browser tests. Backend pytest on the declared Python 3.12 runtime passed 227 tests with three skips. The build retains its bundle-size warning, and the public browser suite logged intermittent third-party iframe messages.
+
+A new TestClient regression applies the normal incremental writer to disposable
+data and verifies the changed momentum, cutoff and shared price/pattern revision
+on the next request. The recommendation adapter regression rejects an unselected
+joint winner. Five preference browser tests using isolated identities passed,
+including account switching. The real hosted two-account walkthrough and fresh
+CI on the local fixes remain release checks. Rankings and matched paths use
+observed prices; the existing development evaluation does not support a claim
+of predictive accuracy.
+
+## November 30 local review of PR #28
+
+Reviewed candidate 231d32c against main 8237d79 and the merged #26 release.
+All six GitHub checks on the candidate succeeded. The local review used the
+explicit AAPL fixture and Python 3.13 as in CI. Backend pytest passed 226 with
+three skips after creating the pytest cache parent. Frontend lint, production
+build and all eight adapter/navigation unit tests passed. Chrome reached the
+five-session historical results from Recommendations. Both 5173 and its
+proxied readiness endpoint answered, and the 21-session endpoint returned 12
+matches. Hosted two-account acceptance and production-sized database latency
+remain open. Local preview uses ports 5173/8000 in the separate review worktree.
+
+Before release, address these findings:
+
+- Compare's adapter accepts an extra leader absent from the selected stocks.
+  With AAPL/MSFT inputs it accepted MSFT/NVDA as joint leaders in a deliberately
+  inconsistent response. Validate the complete leader set for comparisons and
+  add that regression to the adapter tests.
+- Chrome Back from a five-session AAPL example reset the applied AAPL query
+  and variability method to an empty query and momentum. Preserve the
+  recommendation method, applied filters and page across stock navigation.
+- Both new ranking queries calculate the global maximum date over daily_bars.
+  The declared index starts with series_id. Check the production-sized
+  PostgreSQL plan and timings, including a two-stock comparison, against
+  Explore's existing indexed latest-date-per-series lookup.
+- CI exercises Python 3.13 while backend/pyproject.toml declares only 3.12.
+  Include the supported runtime in verification.
+
+Review findings only. Product changes require approval. No merge or deployment.
+
+## November 29 follow-up: restore Predictions and fix clipped text
+
+Parth explicitly requested Predictions back as the home for historical analysis,
+with 5/21-session hyperlinks, while keeping recommendations unchanged. This
+approval supersedes the model-page redirect choice in the preceding increment.
+
+Predictions is again in the sidebar and hosts the existing Historical Pattern
+Explorer, graphs, examples, stock picker and shareable stock/horizon URLs.
+Recommendation/Research ideas links now open `#/predictions?symbol=...&horizon=5`
+or `21`. Analysis has direct 5/21-session links; its existing expandable results
+and legacy `analysis?...&patterns=1` links remain supported with their original
+chart revision guards. Performance still redirects to Methodology. No forecast
+model or recommendation calculation changed.
+
+Fixed missing inner padding on recommendation panels, made method controls fit
+the selected text, and wrapped long company/source/link text. Tables retain their
+own horizontal scrolling on phones. Added browser regressions for Predictions,
+reload, unsupported-stock recovery and panel/text fit at 320/768/1440 pixels.
+Frontend lint, eight Node tests and production build passed locally. The updated
+85-case public browser suite and account regressions run in PR CI; local
+Playwright is unavailable on this Mac. Review the latest PR checks for results.
+No backend, schema, data, provider or dependency changes. Publish this correction
+on PR #28 for Noah; main and production stay unchanged pending review.
+
+## November 29: approved recommendations and Compare top pick
+
+Parth authorized full implementation and GitHub publication following Noah's
+request. Built on Noah's `3cd2bc6`, this adds a Recommendations page and a top-pick
+panel on the existing Compare page, preserving Research ideas and Analysis's
+5/21-session examples. Users choose momentum or smaller historical swings,
+optionally apply their own saved sectors, and inspect dated metrics/prices and
+sources. Ties are explicit; incomplete or misaligned data has no winner.
+
+Empty model screens redirect to Recommendations/Methodology; legacy horizon
+links still open Analysis. The backend model remains unavailable. No trained AI,
+forecast accuracy or buy/sell suitability is claimed. No model fitting, provider,
+schema, dependency or ingestion changes are included. Merge/deploy need review.
+
+Local checks: backend 226 passed/3 skipped; eight Node tests, frontend lint/build,
+backend Ruff passed. Live-data acceptance passed all 494 stocks and all 83 pages
+per method, plus 248 comparison requests with revision agreement; no errors or
+unavailable comparisons, through November 27. Browser/profile regression cases
+are in PR CI. See [RECOMMENDATIONS.md](RECOMMENDATIONS.md) for exact rules and limits.
+
+Preview: `http://127.0.0.1:5188/#/compare?symbols=AAPL,MSFT` and
+`http://127.0.0.1:5188/#/recommendations`. Update PR #28 for Noah; keep main and
+production unchanged. Earlier page-scope proposals below are superseded.
+
+## Active continuation and final-stage scope
+
+Read [FINAL_STAGE_HANDOFF.md](FINAL_STAGE_HANDOFF.md) for the remaining release,
+acceptance, recommendation/preferences and conditional ML-serving work.
+[Issue #29](https://github.com/noahsteinberg/StockSight/issues/29) replaces #27
+and carries its unfinished tasks. The six checks passed on PR #28 head fc508f0;
+this documentation update creates a newer head requiring its own CI result.
+PR #28 still awaits Noah's release approval; no merge, deployment, migration or
+new training was performed during this final-stage audit.
+
+Earlier checkpoints below are chronological history. Their proposed page flows
+and pending tasks are superseded by the latest sections and final-stage plan.
+
+## Explore review polish
+
+Noah requested the original search-and-stock-list grouping, five stock rows
+per page, and Research ideas below the list. Research ideas now uses the
+existing dropdown styles and inherited IBM Plex typography, with six candidates
+per page, Previous/Next controls and a metric-specific rank for each candidate.
+Coverage text describes the visible range and total candidate count.
+Open model status selects a stock and scrolls to its availability panel.
+These changes are on PR #28 for review and await merge before production.
+
+## Research ideas and Analysis patterns — approved follow-up
+
+Noah approved the two-stage plan after reviewing Parth's #28. The review branch
+now adds Research ideas below the full Explore list. Guests can search all
+494 stocks, filter sectors and choose recent 20-session momentum or lower
+20-change historical variability. Six suggestions follow those filters.
+Signed-in users can apply their saved sectors. Every suggestion explains its
+metric and links to Analysis, watchlist and Compare.
+
+Historical patterns live in an expandable section below Analysis's chart.
+They default to 21 stored sessions, also offer 5, and retain the selection
+in the URL. Old Predictions links containing a horizon redirect to Analysis
+with patterns open. Predictions is available through the research-signal link
+and shows the unavailable model status. The sidebar has no empty model page.
+Search suggestions are no longer clipped. The match table includes standardized
+distance, and short-history/event states explain why results are unavailable.
+Current pattern results are hidden during historical replay.
+Both the visible chart revision and the independent recent-price check must
+agree with the patterns. A mismatch offers a joint chart/pattern refresh.
+
+The offline ranking diagnostic is complete. It evaluated 26,211 stock/date rows
+over 58 monthly cutoffs in 2014–2018, loaded no 2019+ observations, and passed
+application/scorer parity checks. Pattern rank IC was 0.02286 and the gross
+decile spread was 0.25494 percentage points, below the historical-median
+baseline's 0.29450. Illustrative costs erased that pattern spread. Retain the
+unavailable model signal. Read the
+[diagnostic report](../ml/docs/PATTERN_RANKING_DEVELOPMENT.md).
+
+New read-only public/private ideas endpoints use existing daily history and
+account authorization. This release needs no migration or new environment
+variables. The updater's next committed data revision appears on the next
+request. Full API, account, mobile and browser checks accompany the PR.
+
+Local checks include the full backend run (285 passed, two skipped), the
+additional offline scorer causality/parity case, 61 final SQLite/PostgreSQL
+Explore/preferences cases, and all 30 account browser cases. Public cases
+were covered by the full run and targeted reruns after updating navigation
+expectations and waiting for mocked requests at test teardown. Lint, format,
+Node contracts and the production build passed. The existing bundle-size
+warning remains. GitHub checks on the published head provide the final
+release gate.
+
+The local preview is `http://127.0.0.1:5188/#/explore`. Its isolated copy covers
+494 stocks through November 25 with 260 sessions each; AAPL, MSFT, NVDA, BRK-B
+and JPM include longer verified history. Real production Auth0 acceptance
+remains a post-release check. #28 awaits Noah's review before merge/deployment.
+Issue #29 tracks remaining work.
+
+### Prior review checkpoints
+
+## Noah's local review follow-up
+
+The local review fixes the Predictions search menu clipping, preserves the
+selected horizon when using its sidebar link, and opens the ML disclosure when
+following Analysis's research-signal link. These changes await publication and
+release review. The matching algorithm is unchanged.
+
+Product recommendation for Noah's review is a dedicated historical-pattern
+view linked from Analysis, research ideas within Explore, and a future
+Predictions view for evaluated model outputs. Before using analog outcomes to
+rank stocks, evaluate a fixed rule on later unseen dates against simple
+baselines, including coverage, match distance, costs and stability. The current
+nearest-example method has no maximum-distance cutoff and can return distant
+matches. Page restructuring and recommendation scoring require an approved
+increment.
+
+## Historical Pattern Explorer — GitHub review, November 27
+
+Parth subsequently approved a specific page flow: the 5- and 21-session choices
+below Analysis must be real, bright links to Predictions, carrying the ticker
+and window. Predictions hosts the full automatically loaded graph, summaries
+and examples, with a supported-stock picker and a visible navigation entry.
+This supersedes the proposed two-page plan: Compare is not changed by this
+follow-up. The existing [PR #28](https://github.com/noahsteinberg/StockSight/pull/28)
+is being updated; merge/deployment remain unauthorized.
+
+Shareable route: `/#/predictions?symbol=AAPL&horizon=5` (or 21). A missing/invalid
+window uses 21. Back/forward and reload preserve it. Pattern results verify an
+independent recent-price snapshot before display. ML status remains separate
+in an expandable section. Analysis links hide during historical replay.
+
+Parth reviewed the working local preview and authorized a feature-branch push
+and PR for Noah on November 27. **Merge and deployment remain unauthorized.**
+Keep the feature off main until Noah reviews it and a release is approved.
+Vercel's existing configuration enables deployments only for main; feature
+branches are disabled. No deployment configuration was changed.
+
+Branch `feature/historical-pattern-explorer`, based on main `8237d79`, adds an
+Analysis entry and a Predictions explorer using existing stored prices. It finds similar historical
+setups, offers 5/21-session example outcomes, median/quartiles, counts, a path
+plot and inspectable dates. It does not serve an ML prediction. The existing
+model-signal unavailable state remains intact. No migration, provider ingestion
+or hosted write is part of this change. The separately completed ranking
+experiment remains on `research/parth-ranking-pilot` and is not bundled here.
+
+Preview while local servers run: `http://127.0.0.1:5188/#/analysis?symbol=AAPL`.
+It reads the existing hosted stock history through a local backend. Local Auth0
+is not configured, so account controls say sign-in unavailable. Configuration
+and credentials remain ignored. See [PATTERNS.md](PATTERNS.md) for numerical
+rules, exact scope, test evidence and remaining release checks.
+
+Full-catalog API acceptance passed all 494 stocks at both horizons: 988/988
+available responses, zero unavailable states/errors, with frontend contract
+validation and chart revision/date agreement. This read-only check used the
+hosted stored prices through the local feature backend. The reusable checker
+is `frontend/scripts/check-pattern-coverage.mjs`; reports stay outside Git.
+
+Verification: backend 207 passed/3 skipped; 17 new pattern tests passed;
+frontend three contract tests, lint and build passed. Manual browser checks
+covered both horizons, keyboard highlight, replay hiding and 320px overflow.
+The original PR head passed GitHub CI: 280 backend tests, 75 public browser
+cases and 30 account browser cases. The page-flow follow-up adds route/snapshot
+unit coverage and updates browser cases for hyperlinks, horizon persistence,
+stock selection, retry, mismatch recovery and keyboard/mobile use. Local
+Playwright remains unavailable on this Mac; review the latest PR CI for the
+follow-up's automated browser result. Hosted release review is Noah's decision.
+
+The production status below describes the deployed main branch, not this local
+feature preview.
+
 ## Dashboard and Explore integration
 
 [Production](https://stocksight-rose.vercel.app/) is serving the November 27,

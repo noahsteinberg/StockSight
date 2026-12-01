@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import CompareChart, { SeriesSwatch } from './CompareChart.jsx';
-import { SignalStatus } from './SignalPanel.jsx';
+import { CompareRecommendations } from './Recommendations.jsx';
 import StockSearchInput from './StockSearchInput.jsx';
 import { compareLimit, compareRanges } from './compare-api.js';
 import useCompare from './use-compare.js';
@@ -43,7 +43,7 @@ function Notes({ data }) {
 
 // `range` is what the page shows; `linkRange` is the range written in the URL (null
 // when the page follows the saved or built-in default), so edits keep links clean.
-export default function Compare({ symbols: requested, range, linkRange = range, selection, onOpen }) {
+export default function Compare({ symbols: requested, range, linkRange = range, selection, onOpen, preferences }) {
   const symbols = requested.slice(0, compareLimit);
   const overLimit = requested.length > compareLimit;
   const comparison = useCompare(symbols, range);
@@ -120,15 +120,13 @@ export default function Compare({ symbols: requested, range, linkRange = range, 
       <p>They share fewer than two stored trading days, so there is no common window to compare.</p>
     </div>}
 
+    {symbols.length >= 2 && !comparison.error && <CompareRecommendations symbols={symbols} comparison={data} onReload={comparison.retry} preferences={preferences} />}
+
     {data && data.common_sessions > 0 && <div className="chart-card compare-card" aria-busy={comparison.loading}>
       <div className="compare-card-heading">
         <h2>Price change since {data.start}</h2>
         <span className="muted">{data.start} to {data.end} · {count.format(data.common_sessions)} shared trading days</span>
-        <section className="compare-signals" aria-labelledby="compare-signals-title">
-          <h3 id="compare-signals-title">Research signals</h3>
-          <ul>{data.stocks.map(stock => <SignalStatus key={stock.symbol} symbol={stock.symbol} />)}</ul>
-          <a href="#/performance">Model performance <span aria-hidden="true">↗</span></a>
-        </section>
+
       </div>
       <CompareChart key={`${symbols.join(',')}:${range}`} dates={data.dates} stocks={data.stocks} />
       <div className="table-scroll compare-table">

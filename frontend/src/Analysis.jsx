@@ -5,8 +5,8 @@ import AnalysisWatchlist, { WatchlistStar } from './AnalysisWatchlist.jsx';
 import useIndicators from './use-indicators.js';
 import MarketQuote from './MarketQuote.jsx';
 import useStockProfile from './use-stock-profile.js';
-import { SignalBadge } from './SignalPanel.jsx';
 import { compareHash } from './use-compare-selection.js';
+import { patternHash } from './pattern-route.js';
 
 const ranges = [['1mo', '1M'], ['3mo', '3M'], ['1y', '1Y'], ['all', 'Max']];
 
@@ -153,7 +153,7 @@ export default function Analysis({ symbol, onSelectSymbol, watchlist, selection,
       {data?.bars.length > 0 && <HistoricalChart
         key={requestKey} data={data} range={range} showSma={showSma} showRsi={showRsi}
         titleAction={<WatchlistStar symbol={data.symbol} watchlist={watchlist} />} onReplayChange={setReplaying}
-        aside={<SignalBadge symbol={symbol} replaying={replaying} />}
+        aside={replaying ? null : <a className="button-link" href="#/recommendations">Find stock recommendations ↗</a>}
         onToggleSma={() => setShowSma(value => !value)} onToggleRsi={() => setShowRsi(value => !value)}
         indicators={indicators} onReload={() => { reload(); setRetry(value => value + 1); indicators.retry(); }}>
         <div className="chart-actions">
@@ -165,6 +165,10 @@ export default function Analysis({ symbol, onSelectSymbol, watchlist, selection,
         </div>
       </HistoricalChart>}
       </div>
+      {!replaying && data?.bars.length > 0 && <div className="pattern-launch">
+        <div><h2>Historical analysis in Predictions</h2><p>Open the full graphs and similar past periods for {symbol}.</p></div>
+        <div className="pattern-launch-links">{[5, 21].map(h => <a className="button-link primary-link" key={h} href={patternHash(symbol, h)}>{h}-session analysis ↗</a>)}</div>
+      </div>}
       {/* The delayed vendor quote is secondary to the stored history above it. */}
       <MarketQuote key={symbol} symbol={symbol} asOf={data?.as_of} replaying={replaying} />
     </section>

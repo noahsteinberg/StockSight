@@ -1,12 +1,14 @@
 # StockSight
 
-A University of Connecticut CSE 4095 team project for historical stock analysis
-and measurable machine-learning predictions. Educational use, not financial advice.
+A University of Connecticut CSE 4095 team project for historical stock analysis,
+explainable stock discovery and offline ML research. Educational use, not financial advice.
 
 StockSight supports historical stock search and charts, SMA20/RSI14, chart
 inspection and replay, Auth0 accounts, private watchlists and validated offline
-daily-data refresh with a GitHub Actions runner. Predictions, model evaluation
-and the proposed Explore/Compare/preferences features remain future work.
+daily-data refresh with a GitHub Actions runner, Explore/Compare and optional
+research preferences. PR #28 adds historical patterns and research ideas; its
+approved November 29 increment adds Recommendations and Compare top picks.
+No serving prediction model is approved. See [recommendation rules](docs/RECOMMENDATIONS.md).
 
 Start with the [current handoff](docs/CURRENT_HANDOFF.md) for the latest checkout,
 release and verification status. Use [local startup](docs/LOCAL_START.md) to run

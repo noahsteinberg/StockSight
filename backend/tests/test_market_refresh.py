@@ -202,6 +202,46 @@ def test_append_repeat_api_alignment_and_restore(engine):
     assert database_history(engine, "AAPL", "all").mode == "historical_snapshot"
 
 
+def test_rankings_and_patterns_follow_committed_refresh(engine):
+    # Complete the 21-close ranking window before exercising the normal updater.
+    prior = [DATES[0] - timedelta(days=i) for i in range(17, 0, -1)]
+    with engine.begin() as conn:
+        template = dict(conn.execute(select(DailyBar.__table__)).mappings().first())
+        conn.execute(
+            DailyBar.__table__.insert(),
+            [dict(template, session_date=day) for day in prior],
+        )
+    settings = Settings(
+        _env_file=None, database_url=engine.url.render_as_string(hide_password=False)
+    )
+    with TestClient(create_app(settings)) as client:
+
+        def recommendation():
+            response = client.get("/api/recommendations?method=momentum")
+            response.raise_for_status()
+            return response.json()["items"][0]
+
+        before = recommendation()
+        assert before["metric_pct"] == 0
+        days = prior + DATES + EXTRA
+        download = rows(days)
+        download[-1]["close"] = 12
+        apply_refresh(engine, plan(engine, download, set(days)))
+        after = recommendation()
+        assert after["metric_pct"] == pytest.approx(100 * (12 / 11 - 1))
+        assert after["as_of"] == EXTRA[-1].isoformat()
+        assert after["series_revision"] != before["series_revision"]
+        for horizon in (5, 21):
+            response = client.get(
+                f"/api/stocks/AAPL/patterns?horizon_sessions={horizon}"
+            )
+            response.raise_for_status()
+            pattern = response.json()
+            assert pattern["as_of"] == after["as_of"]
+            assert pattern["snapshot_id"] == after["series_revision"]
+            assert pattern["reason"] == "insufficient_history"
+
+
 def test_volume_correction_and_adjustment_vintage(engine):
     data = rows(DATES)
     data[-1]["volume"] = 120

@@ -102,3 +102,22 @@ test('the preferences page fits a phone without page overflow', async ({ page })
   await expect(page.getByLabel('Information Technology')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test('recommendations use each account saved sectors without leaking another profile', async ({page,request}) => {
+  for(const [user,sectors] of [['alice',['Information Technology']],['bob',['Energy']]]) {
+    expect((await request.put('/api/me/preferences',{headers:{Authorization:`Bearer ${await token(request,user)}`},data:{sectors}})).status()).toBe(200);
+  }
+  await page.goto('/#/recommendations');
+  await signIn(page);
+  await page.getByLabel('Use my saved sectors').check();
+  await expect(page.locator('.recommendation-candidate')).toHaveCount(1);
+  await expect(page.locator('.recommendation-candidate')).toContainText('Profile match');
+  await page.getByRole('button',{name:'Sign out',exact:true}).click();
+  await expect(page.getByLabel('Use my saved sectors')).toBeDisabled();
+  await page.evaluate(()=>sessionStorage.setItem('stocksight:e2e-next-user','bob'));
+  await page.goto('/#/preferences');await signIn(page);
+  await page.goto('/#/recommendations');await page.getByLabel('Use my saved sectors').check();
+  await expect(page.getByText('No recommendations match these choices')).toBeVisible();
+  await expect(page.locator('.recommendation-candidate')).toHaveCount(0);
+  expect(await page.evaluate(()=>JSON.stringify({...localStorage})+JSON.stringify({...sessionStorage}))).not.toContain('Information Technology');
+});
