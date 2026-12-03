@@ -1,5 +1,25 @@
 # StockSight current handoff
 
+## December 3 approved wide-screen header alignment
+
+The supervising user approved keeping the application masthead anchored to
+consistent responsive viewport margins instead of centering it inside the
+shared 1,392px content cap. The StockSight/UConn brand and account actions now
+remain 16–48px from the viewport edges as desktop width changes. The existing
+phone-specific 10px rule at 360px and below remains unchanged. This is a CSS-only
+layout correction; authentication behavior, navigation and page content are
+unchanged. Password guidance remains unchanged because the exact Auth0 database
+connection policy is not available in the repository and must not be guessed.
+Frontend lint and the production build passed. The build retained its existing
+large-chunk warning. The required environment check passed using the compatible
+environment from the PR #28 review worktree. The explicit AAPL fixture preview
+is running at `http://127.0.0.1:5173`; the page returned HTTP 200 and its proxied
+`/api/ready` reported `status: ok`, `storage: fixture`. This preview does not
+exercise PostgreSQL, the full stock catalog or real account behavior.
+During preview review, the supervising user requested moving only the UConn
+wordmark down by 1px for better optical alignment with the adjacent divider.
+No other masthead dimensions or behavior changed.
+
 ## December 1 iPhone menu-link tap correction
 
 After PR #32 deployed, the supervising user confirmed that holding a portrait

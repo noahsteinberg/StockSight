@@ -34,11 +34,12 @@ input { min-width: 0; }
 .site-shell { --masthead-height: 62px; --rail-size: 68px; --rail-expanded: 224px; }
 .masthead { position: sticky; top: 0; z-index: 11; color: white; background: linear-gradient(110deg, var(--navy) 20%, #142b51); }
 .masthead-inner { display: flex; height: var(--masthead-height); justify-content: space-between; align-items: center; gap: 24px; }
+.masthead-inner.wrap { width: auto; margin-inline: clamp(16px, 3vw, 48px); }
 .masthead-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-size: 23px; font-weight: 600; letter-spacing: -.7px; white-space: nowrap; }
 .brand svg { width: 31px; height: 31px; fill: none; stroke: #a9c8f4; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .brand-divider { width: 1px; height: 22px; background: #59677f; margin-inline: 8px; }
-.brand-school { font-size: 12px; font-weight: 600; letter-spacing: 1.5px; color: #ccd6e7; }
+.brand-school { transform: translateY(1px); font-size: 12px; font-weight: 600; letter-spacing: 1.5px; color: #ccd6e7; }
 .account-controls { display: flex; align-items: center; gap: 10px; }
 .account-controls button { background: transparent; border-color: #65718a; color: white; }
 .account-controls button:hover:not(:disabled) { background: #1b2d4e; border-color: #9aa9c0; }
