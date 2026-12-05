@@ -23,7 +23,11 @@ export function embeddedCallback(hash = window.location.hash) {
 export function authMessage(error, operation = 'login') {
   const code = error?.code || error?.error;
   if (['too_many_attempts', 'too_many_requests'].includes(code)) return 'Too many attempts. Wait a few minutes before trying again.';
-  if (['password_strength_error', 'invalid_password', 'password_dictionary_error', 'password_no_user_info_error'].includes(code)) return 'Choose a stronger password with upper and lowercase letters, a number, and a symbol.';
+  if (operation === 'signup') {
+    if (code === 'password_dictionary_error') return 'This password is too common. Try a longer phrase made of unrelated words.';
+    if (code === 'password_no_user_info_error') return 'Choose a password without your username or email.';
+    if (['password_strength_error', 'invalid_password'].includes(code)) return 'Try a longer password or a phrase made of unrelated words.';
+  }
   if (code === 'password_leaked') return 'This password was found in a data breach. Reset your password before signing in.';
   if (['mfa_required', 'requires_verification'].includes(code)) return 'Continue on Auth0 to finish verifying your sign-in.';
   if (code === 'blocked_user') return 'This account is blocked. Use password recovery or contact support.';
@@ -31,7 +35,7 @@ export function authMessage(error, operation = 'login') {
   if (code === 'invalid_token') return 'Sign-in could not be verified. Please enter your details and try again.';
   if (operation === 'signup') return 'Could not create the account. Check your details and password, or try signing in if you already have an account.';
   if (operation === 'reset') return 'Could not send the reset email. Try again in a moment.';
-  if (['access_denied', 'invalid_grant'].includes(code)) return 'Check your username and password and try again.';
+  if (['access_denied', 'invalid_grant', 'invalid_password'].includes(code)) return 'Check your username and password and try again.';
   return 'Your browser could not complete password sign-in. Try again or continue on Auth0.';
 }
 
