@@ -92,24 +92,43 @@ test('successful signup with a blocked auto-login offers recovery without anothe
   expect((await page.context().cookies()).some(cookie => cookie.name === 'stocksight_session')).toBe(false);
 });
 
-test('signup rejection does not start auto-login and allows retry', async ({ page }) => {
-  let startedLogin = false;
-  await page.route('https://e2e.auth0.test/co/authenticate', route => {
-    startedLogin = true;
-    return route.abort();
+for (const { label, response, message } of [
+  {
+    label: 'a confirmed duplicate username',
+    response: { code: 'username_exists' },
+    message: 'That username is already taken. Choose a different one or log in.',
+  },
+  {
+    label: 'a generic signup rejection',
+    response: { code: 'invalid_signup' },
+    message: 'Try a different username, or log in if you already have an account.',
+  },
+  {
+    label: 'a generic email rejection',
+    response: { code: 'invalid_signup', data: { identifierType: 'email' } },
+    message: 'Try a different email address, or log in if you already have an account.',
+  },
+]) {
+  test(`signup guides recovery after ${label} without starting auto-login`, async ({ page }) => {
+    let startedLogin = false;
+    await page.route('https://e2e.auth0.test/co/authenticate', route => {
+      startedLogin = true;
+      return route.abort();
+    });
+    await page.route('https://e2e.auth0.test/dbconnections/signup', route => route.fulfill({
+      status: 400, json: response,
+    }));
+    await page.goto('/#/signup');
+    await page.getByLabel('Username', { exact: true }).fill('test-username');
+    await page.getByLabel('Password', { exact: true }).fill('Synthetic-only!789');
+    await page.getByRole('button', { name: 'Create account', exact: true }).click();
+    await expect(page.getByRole('alert')).toHaveText(message);
+    await expect(page.getByLabel('Username', { exact: true })).toHaveValue('test-username');
+    await expect(page.getByLabel('Password', { exact: true })).toHaveValue('');
+    await expect(page.getByRole('button', { name: 'Create account', exact: true })).toBeEnabled();
+    expect(startedLogin).toBe(false);
   });
-  await page.route('https://e2e.auth0.test/dbconnections/signup', route => route.fulfill({
-    status: 400, json: { code: 'invalid_signup' },
-  }));
-  await page.goto('/#/signup');
-  await page.getByLabel('Username', { exact: true }).fill('test-username');
-  await page.getByLabel('Password', { exact: true }).fill('Synthetic-only!789');
-  await page.getByRole('button', { name: 'Create account', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('Could not create the account');
-  await expect(page.getByLabel('Password', { exact: true })).toHaveValue('');
-  await expect(page.getByRole('button', { name: 'Create account', exact: true })).toBeEnabled();
-  expect(startedLogin).toBe(false);
-});
+}
 
 test('password login uses cross-origin Auth0 and safely displays rejection', async ({ page }) => {
   let payload;

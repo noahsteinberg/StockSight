@@ -1,5 +1,13 @@
 # StockSight current handoff
 
+## December 5 signup rejection messages
+
+The signup form asks users to choose a different username or log in when
+Auth0 rejects registration. It says the username is taken when Auth0
+explicitly confirms the duplicate and directs email-related rejections to
+the email field. Lint, the production build, nine unit tests, and three
+browser cases with mocked Auth0 responses passed locally.
+
 ## December 5 class demo password guidance
 
 Signup errors now suggest a longer passphrase and explain common-password and

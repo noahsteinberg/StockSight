@@ -24,6 +24,17 @@ export function authMessage(error, operation = 'login') {
   const code = error?.code || error?.error;
   if (['too_many_attempts', 'too_many_requests'].includes(code)) return 'Too many attempts. Wait a few minutes before trying again.';
   if (operation === 'signup') {
+    const identifier = error?.data?.identifierType;
+    if (code === 'username_exists' || (code === 'user_exists' && identifier === 'username')) {
+      return 'That username is already taken. Choose a different one or log in.';
+    }
+    if (code === 'user_exists' && identifier === 'email') {
+      return 'That email address is already in use. Try a different email address or log in.';
+    }
+    if (code === 'invalid_signup' || code === 'user_exists') {
+      const field = identifier === 'email' ? 'email address' : 'username';
+      return `Try a different ${field}, or log in if you already have an account.`;
+    }
     if (code === 'password_dictionary_error') return 'This password is too common. Try a longer phrase made of unrelated words.';
     if (code === 'password_no_user_info_error') return 'Choose a password without your username or email.';
     if (['password_strength_error', 'invalid_password'].includes(code)) return 'Try a longer password or a phrase made of unrelated words.';
