@@ -131,6 +131,12 @@ but not required to create an account. Without an email/phone recovery channel,
 forgotten-password recovery needs administrator assistance. Do not fabricate email
 addresses for test accounts. The user enters passwords directly into the sign-in forms; no local password endpoints were introduced.
 
+### Class demo password policy
+
+In the Auth0 Dashboard, open **Authentication → Database → Username-Password-Authentication → Authentication Methods → Password → Configure**. Record the existing composition settings so they can be restored after the demo. Under **Composition**, remove required character types so students can use a passphrase made of ordinary words. With the legacy password policy, select **Low**. Retain the connection's existing minimum length and the separate settings under **Security**.
+
+Save the connection and confirm that an authorized demo user can sign up and sign in with a lowercase passphrase that meets the displayed minimum. Auth0 applies the connection policy independently of app releases. [Auth0 password policy documentation](https://auth0.com/docs/authenticate/database-connections/password-options)
+
 References: [Auth0 Flexible Identifiers](https://auth0.com/docs/authenticate/database-connections/activate-and-configure-attributes-for-flexible-identifiers),
 [username-only support](https://support.auth0.com/center/s/article/Is-it-possible-to-create-users-using-username-and-password-instead-of-the-email-password-combination),
 [OWASP session guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html),

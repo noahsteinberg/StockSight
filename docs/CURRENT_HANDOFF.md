@@ -1,5 +1,15 @@
 # StockSight current handoff
 
+## December 5 class demo password guidance
+
+Signup errors now suggest a longer passphrase and explain common-password and
+personal-information rejections separately. Sign-in uses the usual credentials
+message for an invalid password. The [account guide](ACCOUNTS.md#class-demo-password-policy)
+records the separate Auth0 connection change and the hosted acceptance check.
+Frontend lint, the production build, nine unit tests, and a mocked Auth0
+signup check passed. The live policy and hosted signup still require tenant
+administrator access.
+
 ## December 3 approved wide-screen header alignment
 
 The supervising user approved keeping the application masthead anchored to
