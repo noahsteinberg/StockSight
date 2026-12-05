@@ -23,6 +23,7 @@
 .auth-card .subtitle { margin:10px 0 30px; text-align:center; color:#aab5c7; font-size:14px; line-height:1.5; }
 .auth-field + .auth-field { margin-top:18px; }
 .auth-card label { display:block; margin-bottom:8px; font-size:13px; line-height:1.4; font-weight:500; color:#dce2ec; }
+.auth-card .auth-hint { margin:6px 0 0; color:#aab5c7; font-size:12px; line-height:1.5; }
 .auth-card input, .auth-card button { width:100%; min-height:46px; padding:12px 14px; border:1px solid #ffffff14; border-radius:10px; background:#ffffff05; color:#f2f4f8; font:inherit; font-size:14px; transition:background 180ms ease,border-color 180ms ease,box-shadow 180ms ease,transform 150ms ease; }
 .auth-card input::placeholder { color:#98a4b8; opacity:1; }
 .auth-card input:disabled, .auth-card button:disabled { opacity:1; -webkit-text-fill-color:currentColor; cursor:not-allowed; }
@@ -53,6 +54,7 @@
 .auth-card .auth-status { margin:0 0 20px; padding:12px; border:1px solid #4d6f9c; border-radius:10px; color:#dce8fa; font-size:13px; line-height:1.6; }
 .auth-card .auth-error { border-color:#9d5555; color:#ffc3c3; }
 .auth-card .auth-help { display:block; width:fit-content; margin:12px 0 0 auto; font-size:12px; }
+.auth-card .auth-verify { margin-bottom:20px; }
 .auth-recovery { margin-top:16px; color:#aab5c7; font-size:13px; }
 .auth-card .auth-recovery summary { padding:6px 0; color:#9dc1ff; }
 .auth-recovery p { margin:4px 0 10px; }

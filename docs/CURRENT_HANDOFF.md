@@ -1,5 +1,18 @@
 # StockSight current handoff
 
+## December 5 account flow review
+
+The review started at `1f1d96c`, which includes the earlier duplicate-username
+fix. Login now labels the identifier as username or email, rejects empty
+trimmed identifiers locally, and gives credential and MFA errors actionable
+messages. Signup distinguishes service failures from credential problems.
+Signup and reset offer hosted Auth0 when the provider requires verification.
+Signup explains optional recovery email, and reset explains what to do
+without one. The hosted paths keep the existing connection and PKCE flow.
+Lint, the production build, nine unit tests, and all 37 account browser
+cases passed their assertions using simulated Auth0 responses and test
+identities. The Windows runner stalled during cleanup after those cases.
+
 ## December 5 signup rejection messages
 
 The signup form asks users to choose a different username or log in when

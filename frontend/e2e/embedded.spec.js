@@ -49,7 +49,7 @@ for (const mode of ['login', 'signup']) {
       events.push('login');
     });
     await page.goto(`/#/${mode}`);
-    await page.getByLabel('Username', { exact: true }).fill(username);
+    await page.getByLabel(mode === 'signup' ? 'Username' : 'Username or email', { exact: true }).fill(username);
     await page.getByLabel('Password', { exact: true }).fill(password);
     await page.getByRole('button', { name: mode === 'signup' ? 'Create account' : 'Continue', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Dashboard', exact: true })).toBeVisible();
@@ -92,7 +92,7 @@ test('successful signup with a blocked auto-login offers recovery without anothe
   expect((await page.context().cookies()).some(cookie => cookie.name === 'stocksight_session')).toBe(false);
 });
 
-for (const { label, response, message } of [
+for (const { label, status = 400, response, message } of [
   {
     label: 'a confirmed duplicate username',
     response: { code: 'username_exists' },
@@ -108,6 +108,12 @@ for (const { label, response, message } of [
     response: { code: 'invalid_signup', data: { identifierType: 'email' } },
     message: 'Try a different email address, or log in if you already have an account.',
   },
+  {
+    label: 'an Auth0 outage',
+    status: 503,
+    response: {},
+    message: 'Account creation is temporarily unavailable. Try again in a moment.',
+  },
 ]) {
   test(`signup guides recovery after ${label} without starting auto-login`, async ({ page }) => {
     let startedLogin = false;
@@ -116,7 +122,7 @@ for (const { label, response, message } of [
       return route.abort();
     });
     await page.route('https://e2e.auth0.test/dbconnections/signup', route => route.fulfill({
-      status: 400, json: response,
+      status, json: response,
     }));
     await page.goto('/#/signup');
     await page.getByLabel('Username', { exact: true }).fill('test-username');
@@ -134,21 +140,38 @@ test('password login uses cross-origin Auth0 and safely displays rejection', asy
   let payload;
   await page.route('https://e2e.auth0.test/co/authenticate', route => {
     payload = route.request().postDataJSON();
-    return route.fulfill({ status: 403, json: { error: 'access_denied', error_description: 'DO NOT DISPLAY RAW PROVIDER DETAILS' } });
+    return route.fulfill({ status: 403, json: { error: 'invalid_user_password', error_description: 'DO NOT DISPLAY RAW PROVIDER DETAILS' } });
   });
   await page.goto('/#/login');
-  await page.getByLabel('Username', { exact: true }).fill('test-username');
+  await page.getByLabel('Username or email', { exact: true }).fill('synthetic@example.com');
   await page.getByLabel('Password', { exact: true }).fill('Synthetic-only!789');
   await page.getByRole('button', { name: 'Show password' }).click();
   await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'text');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('Check your username and password');
+  await expect(page.getByRole('alert')).toContainText('Check your username or email and your password');
   await expect(page.getByRole('alert')).not.toContainText('DO NOT DISPLAY');
   expect(payload.realm).toBe('Username-Password-Authentication');
-  expect(payload.username).toBe('test-username');
+  expect(payload.username).toBe('synthetic@example.com');
   expect(payload).not.toHaveProperty('client_secret');
   await expect(page.getByLabel('Password', { exact: true })).toHaveValue('');
+  await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'password');
   await expect(page.getByRole('button', { name: 'Continue with Auth0 sign-in' })).toHaveCount(0);
+});
+
+test('sign-in rejects a whitespace-only identifier before calling Auth0', async ({ page }) => {
+  let requests = 0;
+  await page.route('https://e2e.auth0.test/co/authenticate', route => {
+    requests++;
+    return route.abort();
+  });
+  await page.goto('/#/login');
+  const identifier = page.getByLabel('Username or email', { exact: true });
+  await identifier.fill('   ');
+  await page.getByLabel('Password', { exact: true }).fill('Synthetic-only!789');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveText('Enter your username or email.');
+  await expect(identifier).toBeFocused();
+  expect(requests).toBe(0);
 });
 
 test('reset email is sent through Auth0 with a non-enumerating confirmation', async ({ page }) => {
@@ -174,7 +197,7 @@ test('password accounts can request recovery and sign out from Settings', async 
     return route.fulfill({ status: 200, contentType: 'text/plain', body: 'Request accepted.' });
   });
   await page.goto('/#/login');
-  await page.getByLabel('Username', { exact: true }).fill('test-username');
+  await page.getByLabel('Username or email', { exact: true }).fill('test-username');
   await page.getByLabel('Password', { exact: true }).fill('Synthetic-only!789');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Dashboard', exact: true })).toBeVisible();
@@ -231,7 +254,7 @@ test('provider callback errors offer Auth0 recovery without exposing provider de
 
 test('password verification sends the user to the hosted database connection with PKCE', async ({ page }) => {
   await page.route('https://e2e.auth0.test/co/authenticate', route => route.fulfill({
-    status: 403, json: { error: 'requires_verification' },
+    status: 403, json: { error: 'mfa_registration_required' },
   }));
   let authorization;
   await page.route('https://e2e.auth0.test/authorize**', route => {
@@ -244,7 +267,7 @@ test('password verification sends the user to the hosted database connection wit
   await page.getByText('Trouble signing in?').click();
   await expect(hosted).toBeVisible();
   await page.getByText('Trouble signing in?').click();
-  await page.getByLabel('Username', { exact: true }).fill('test-username');
+  await page.getByLabel('Username or email', { exact: true }).fill('test-username');
   await page.getByLabel('Password', { exact: true }).fill('Synthetic-only!789');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('finish verifying your sign-in');
@@ -258,6 +281,36 @@ test('password verification sends the user to the hosted database connection wit
   expect(authorization.searchParams.get('state')).toBeTruthy();
   expect(authorization.searchParams.has('password')).toBe(false);
 });
+
+for (const signup of [true, false]) {
+  test(`blocked ${signup ? 'signup' : 'reset'} offers the matching hosted Auth0 path`, async ({ page }) => {
+    const endpoint = signup ? 'signup' : 'change_password';
+    await page.route(`https://e2e.auth0.test/dbconnections/${endpoint}`, route => route.fulfill({
+      status: 401, json: { code: 'requires_verification' },
+    }));
+    let authorization;
+    await page.route('https://e2e.auth0.test/authorize**', route => {
+      authorization = new URL(route.request().url());
+      return route.fulfill({ contentType: 'text/html', body: '<p>Hosted test challenge</p>' });
+    });
+    await page.goto(`http://127.0.0.1:5176/#/${signup ? 'signup' : 'reset-password'}`);
+    if (signup) {
+      await page.getByLabel('Username', { exact: true }).fill('test-username');
+      await expect(page.getByLabel('Recovery email (optional)')).toHaveAccessibleDescription('Add an email so you can reset your password later.');
+      await page.getByLabel('Password', { exact: true }).fill('Synthetic-only!789');
+    } else {
+      await expect(page.getByText(/ask a StockSight administrator/)).toBeVisible();
+      await page.getByLabel('Recovery email', { exact: true }).fill('synthetic@example.com');
+    }
+    await page.getByRole('button', { name: signup ? 'Create account' : 'Send reset link', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText(signup ? 'create your account' : 'choose Forgot password');
+    await page.getByRole('button', { name: 'Continue on Auth0' }).click();
+    await expect(page.getByText('Hosted test challenge')).toBeVisible();
+    expect(authorization.searchParams.get('connection')).toBe('Username-Password-Authentication');
+    expect(authorization.searchParams.get('screen_hint')).toBe(signup ? 'signup' : null);
+    expect(authorization.searchParams.get('code_challenge_method')).toBe('S256');
+  });
+}
 
 test('dedicated verification page is separate from the app and ignores untrusted parents', async ({ page }) => {
   await page.goto('/cross-origin-verification.html');
