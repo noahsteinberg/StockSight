@@ -133,9 +133,13 @@ addresses for test accounts. The user enters passwords directly into the sign-in
 
 ### Class demo password policy
 
-In the Auth0 Dashboard, open **Authentication → Database → Username-Password-Authentication → Authentication Methods → Password → Configure**. Record the existing composition settings so they can be restored after the demo. Under **Composition**, remove required character types so students can use a passphrase made of ordinary words. With the legacy password policy, select **Low**. Retain the connection's existing minimum length and the separate settings under **Security**.
-
-Save the connection and confirm that an authorized demo user can sign up and sign in with a lowercase passphrase that meets the displayed minimum. Auth0 applies the connection policy independently of app releases. [Auth0 password policy documentation](https://auth0.com/docs/authenticate/database-connections/password-options)
+For the class demo, the Auth0 database connection has an eight-character
+minimum and accepts lowercase-only passwords. To restore the previous
+15-character minimum after the demo, open **Authentication → Database →
+Username-Password-Authentication → Authentication Methods → Password →
+Configure → Composition** in the Auth0 Dashboard, enter 15, and save. Auth0
+applies the connection policy independently of app releases.
+[Auth0 password policy documentation](https://auth0.com/docs/authenticate/database-connections/password-options)
 
 References: [Auth0 Flexible Identifiers](https://auth0.com/docs/authenticate/database-connections/activate-and-configure-attributes-for-flexible-identifiers),
 [username-only support](https://support.auth0.com/center/s/article/Is-it-possible-to-create-users-using-username-and-password-instead-of-the-email-password-combination),

@@ -6,9 +6,10 @@ Signup errors now suggest a longer passphrase and explain common-password and
 personal-information rejections separately. Sign-in uses the usual credentials
 message for an invalid password. The [account guide](ACCOUNTS.md#class-demo-password-policy)
 records the separate Auth0 connection change and the hosted acceptance check.
-Frontend lint, the production build, nine unit tests, and a mocked Auth0
-signup check passed. The live policy and hosted signup still require tenant
-administrator access.
+PR #35 merged after frontend, backend, and browser CI passed. The separate
+Auth0 connection update lowered the minimum from 15 to eight characters for
+the demo. The saved policy was reopened and its dashboard tester accepted
+eight lowercase letters. A hosted signup with a new account was not performed.
 
 ## December 3 approved wide-screen header alignment
 
