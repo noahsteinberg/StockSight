@@ -119,8 +119,11 @@ function Session({ children }) {
     exchange.current = null;
     setSession(guest);
     try {
-      const authorizationParams = method === 'google' ? { connection: 'google-oauth2' } :
-        { connection: passwordConnection, prompt: 'login' };
+      const authorizationParams = method === 'google' ? { connection: 'google-oauth2' } : {
+        connection: passwordConnection,
+        prompt: 'login',
+        ...(method === 'signup' ? { screen_hint: 'signup' } : {}),
+      };
       await loginWithRedirect({ authorizationParams });
     } catch {
       setActionError('Could not sign in. Try again.');

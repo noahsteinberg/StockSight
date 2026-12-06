@@ -17,6 +17,10 @@
   The optional email can be used for recovery; Auth0 owns verification requirements.
 - Reset sends Auth0's recovery email. The confirmation does not identify whether
   an account exists. Accounts without recovery email may need administrator help.
+- When Auth0 requires interactive verification for embedded signup or password
+  recovery, the form offers hosted Auth0 on the same database connection.
+  Signup opens the hosted signup screen. Recovery opens hosted sign-in so the
+  user can choose **Forgot password**.
 - Signed-in password users can also request the same email under Settings →
   Account. Settings shows the sign-in provider from the current session and
   shows a username or name when it has a matching provider profile in memory.

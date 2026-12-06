@@ -24,22 +24,44 @@ export function authMessage(error, operation = 'login') {
   const code = error?.code || error?.error;
   if (['too_many_attempts', 'too_many_requests'].includes(code)) return 'Too many attempts. Wait a few minutes before trying again.';
   if (operation === 'signup') {
+    const identifier = error?.data?.identifierType;
+    if (code === 'username_exists' || (code === 'user_exists' && identifier === 'username')) {
+      return 'That username is already taken. Choose a different one or log in.';
+    }
+    if (code === 'user_exists' && identifier === 'email') {
+      return 'That email address is already in use. Try a different email address or log in.';
+    }
+    if (code === 'invalid_signup' || code === 'user_exists') {
+      const field = identifier === 'email' ? 'email address' : 'username';
+      return `Try a different ${field}, or log in if you already have an account.`;
+    }
     if (code === 'password_dictionary_error') return 'This password is too common. Try a longer phrase made of unrelated words.';
     if (code === 'password_no_user_info_error') return 'Choose a password without your username or email.';
     if (['password_strength_error', 'invalid_password'].includes(code)) return 'Try a longer password or a phrase made of unrelated words.';
+    if (code === 'requires_verification') return 'Auth0 needs to verify this request. Continue on Auth0 to create your account.';
+    if (['unauthorized_client', 'unsupported_credential_type', 'server_error'].includes(code)) return 'Account creation is temporarily unavailable. Try again in a moment.';
+    return 'Could not create the account. Check your details and password, or try signing in if you already have an account.';
+  }
+  if (operation === 'reset') {
+    return 'Could not send the reset email. Try again in a moment.';
   }
   if (code === 'password_leaked') return 'This password was found in a data breach. Reset your password before signing in.';
-  if (['mfa_required', 'requires_verification'].includes(code)) return 'Continue on Auth0 to finish verifying your sign-in.';
+  if (['mfa_required', 'mfa_registration_required', 'requires_verification'].includes(code)) return 'Continue on Auth0 to finish verifying your sign-in.';
   if (code === 'blocked_user') return 'This account is blocked. Use password recovery or contact support.';
   if (['unauthorized_client', 'unsupported_credential_type', 'server_error'].includes(code)) return 'Password sign-in is temporarily unavailable. Try again or continue on Auth0.';
   if (code === 'invalid_token') return 'Sign-in could not be verified. Please enter your details and try again.';
-  if (operation === 'signup') return 'Could not create the account. Check your details and password, or try signing in if you already have an account.';
-  if (operation === 'reset') return 'Could not send the reset email. Try again in a moment.';
-  if (['access_denied', 'invalid_grant', 'invalid_password'].includes(code)) return 'Check your username and password and try again.';
+  if (['access_denied', 'invalid_grant', 'invalid_password', 'invalid_user_password'].includes(code)) return 'Check your username or email and your password, then try again.';
   return 'Your browser could not complete password sign-in. Try again or continue on Auth0.';
 }
 
 export class AuthFlowError extends Error {}
+export class AuthVerificationError extends Error {}
+
+function accountRequestError(error, operation) {
+  const message = authMessage(error, operation);
+  const code = error?.code || error?.error;
+  return code === 'requires_verification' ? new AuthVerificationError(message) : new Error(message);
+}
 
 export async function passwordLogin(username, password) {
   const auth = await webAuth();
@@ -56,17 +78,17 @@ export async function signup({ username, password, email }) {
     method: 'POST', credentials: 'omit', signal: AbortSignal.timeout(15000),
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ client_id: clientID, connection: passwordConnection, username, password, ...(email ? { email } : {}) }),
-  }).catch(() => { throw new Error(authMessage(null, 'signup')); });
+  }).catch(() => { throw new Error('Could not confirm that your account was created. Try logging in first, or try creating the account again.'); });
   if (!response.ok) {
-    const error = await response.json().catch(() => ({}));
-    throw new Error(authMessage(error, 'signup'));
+    const error = await response.json().catch(() => null);
+    throw accountRequestError(response.status >= 500 ? { code: 'server_error' } : error, 'signup');
   }
 }
 
 export async function resetPassword(email) {
   const auth = await webAuth();
   return new Promise((resolve, reject) => auth.changePassword({ connection: passwordConnection, email }, error =>
-    error ? reject(new Error(authMessage(error, 'reset'))) : resolve()));
+    error ? reject(accountRequestError(error, 'reset')) : resolve()));
 }
 
 export async function completeEmbeddedLogin(hash) {
