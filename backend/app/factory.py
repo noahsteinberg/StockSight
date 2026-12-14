@@ -1,9 +1,13 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
 from app.api.accounts import router as accounts_router
 from app.api.health import router as health_router
+from app.api.native import router as native_router
 from app.api.preferences import router as preferences_router
 from app.api.sessions import router as sessions_router
 from app.api.stocks import router as stocks_router
@@ -35,11 +39,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if settings.database_url is not None
         else None
     )
+    application.include_router(native_router, prefix="/api")
     application.include_router(health_router, prefix="/api")
     application.include_router(stocks_router, prefix="/api")
     application.include_router(accounts_router, prefix="/api")
     application.include_router(preferences_router, prefix="/api")
     application.include_router(sessions_router, prefix="/api")
+
+    @application.exception_handler(RequestValidationError)
+    async def validation_error(request, exc):
+        # FastAPI's default 422 body can echo credential input.
+        if request.url.path.startswith("/api/auth/"):
+            return JSONResponse(
+                status_code=422,
+                content={"detail": "Check your account details and try again."},
+            )
+        return await request_validation_exception_handler(request, exc)
 
     @application.middleware("http")
     async def private_response_headers(request, call_next):

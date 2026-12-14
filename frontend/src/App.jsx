@@ -185,7 +185,7 @@ export default function App() {
     </nav>
     <div className="app-content">
     <main ref={main} id="main" className="wrap" tabIndex="-1">
-      {account.error && <div role="alert" className="account-error">{account.error}</div>}
+      {account.error && !account.dialogOpen && <div role="alert" className="account-error">{account.error}</div>}
       {route.page === 'explore' && <Explore {...route.explore} preferences={preferences} watchlist={watchlist} selection={compareSelection} onOpen={selectStock} />}
       {route.page === 'analysis' && <Analysis symbol={symbol} onSelectSymbol={selectStock} watchlist={watchlist} selection={compareSelection} defaultRange={preferences.defaultRange} chartDefaults={chartDefaults} patternHorizon={route.patternHorizon} patternOpen={route.patternOpen} />}
       {route.page === 'compare' && <Compare symbols={route.compare.symbols} range={route.compare.range ?? preferences.defaultRange ?? '1y'} linkRange={route.compare.range} selection={compareSelection} onOpen={selectStock} preferences={preferences} />}

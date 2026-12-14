@@ -112,4 +112,5 @@ def current_principal(
     if session is None:
         raise unauthorized()
     require_session_request(request, session)
+    request.state.session = session
     return Principal(issuer=session["issuer"], subject=session["subject"])

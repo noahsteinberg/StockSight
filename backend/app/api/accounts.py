@@ -1,4 +1,4 @@
-"""Private, bounded watchlists. Auth0 owns signup, login and password lifecycle."""
+"""Private, bounded watchlists."""
 
 from datetime import UTC, date, datetime
 from typing import Annotated
@@ -12,7 +12,15 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.auth import Principal, current_principal
-from app.db import DailyBar, PriceSeries, StockRecord, UserIdentity, WatchlistEntry
+from app.db import (
+    DailyBar,
+    NativeAccount,
+    PriceSeries,
+    StockRecord,
+    UserIdentity,
+    WatchlistEntry,
+)
+from app.sessions import NATIVE
 from app.stock_metadata import company_name
 
 router = APIRouter(tags=["accounts"])
@@ -38,6 +46,14 @@ def account_engine(request):
 
 class CurrentUser(BaseModel):
     id: str
+
+
+class Profile(CurrentUser):
+    sub: str | None = None
+    email: str | None = None
+    name: str | None = None
+    csrf_token: str | None = None
+    expires_at: datetime | None = None
 
 
 class SavedStock(BaseModel):
@@ -72,6 +88,8 @@ class AddStock(BaseModel):
 def current_user(
     request: Request, principal: Annotated[Principal, Depends(current_principal)]
 ) -> CurrentUser:
+    if hasattr(request.state, "session"):
+        return CurrentUser(id=request.state.session["user_id"])
     engine = account_engine(request)
     try:
         with engine.begin() as connection:
@@ -135,9 +153,33 @@ def saved_stock(row) -> SavedStock:
     )
 
 
-@router.get("/me", response_model=CurrentUser)
-def me(user: Annotated[CurrentUser, Depends(current_user)]):
-    return user
+@router.get("/me", response_model=Profile, response_model_exclude_none=True)
+def me(request: Request, user: Annotated[CurrentUser, Depends(current_user)]):
+    if "authorization" in request.headers:
+        return user
+    row = request.state.session
+    profile = {}
+    if row["issuer"] == NATIVE:
+        try:
+            with account_engine(request).connect() as conn:
+                profile = (
+                    conn.execute(
+                        select(NativeAccount.email, NativeAccount.name).where(
+                            NativeAccount.user_id == user.id
+                        )
+                    )
+                    .mappings()
+                    .one()
+                )
+        except SQLAlchemyError:
+            raise storage_unavailable() from None
+    return Profile(
+        id=user.id,
+        sub=row["subject"],
+        csrf_token=row["csrf_token"],
+        expires_at=row["expires_at"],
+        **profile,
+    )
 
 
 @router.get("/watchlist", response_model=Watchlist)

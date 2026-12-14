@@ -48,7 +48,7 @@ function AccountSettings() {
   const user = account.user;
   const provider = user?.sub?.split('|')[0];
   const passwordAccount = provider === 'auth0';
-  const signInMethod = passwordAccount ? 'StockSight password' : provider === 'google-oauth2' ? 'Google' : 'Unavailable';
+  const signInMethod = passwordAccount || provider === 'native' ? 'StockSight password' : provider === 'google-oauth2' ? 'Google' : 'Unavailable';
 
   return <section className="page-panel settings-panel" aria-labelledby="account-settings-title">
     <div className="panel-heading"><h2 id="account-settings-title">Account</h2></div>
@@ -71,7 +71,7 @@ function AccountSettings() {
       </div>
     </> : <div className="settings-row settings-action">
       <p role="status">{account.isLoading ? 'Checking your session…' : account.configured ? 'Sign in to manage your account.' : 'Sign-in is unavailable in this environment.'}</p>
-      {account.configured && !account.isLoading && <a href="#/login" className="button-link">Sign in</a>}
+      {account.configured && !account.isLoading && <button type="button" onClick={() => account.login()}>Sign in</button>}
     </div>}
   </section>;
 }

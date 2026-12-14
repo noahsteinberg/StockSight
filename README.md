@@ -4,7 +4,7 @@ A University of Connecticut CSE 4095 team project for historical stock analysis,
 explainable stock discovery and offline ML research. Educational use, not financial advice.
 
 StockSight supports historical stock search and charts, SMA20/RSI14, chart
-inspection and replay, Auth0 accounts, private watchlists and validated offline
+inspection and replay, email and Auth0 accounts, private watchlists and validated offline
 daily-data refresh with a GitHub Actions runner, Explore/Compare and optional
 research preferences. PR #28 adds historical patterns and research ideas; its
 approved November 29 increment adds Recommendations and Compare top picks.
@@ -22,8 +22,8 @@ mandatory human review/approval before feature coding. It is not implemented UI.
 ## Stack and source map
 
 React/Vite JavaScript, plain CSS and native SVG communicate with FastAPI through
-same-origin `/api`. PostgreSQL uses SQLAlchemy/Alembic. Auth0 owns credentials;
-opaque HttpOnly server sessions restore login after refresh. Training will run
+same-origin `/api`. PostgreSQL uses SQLAlchemy/Alembic. FastAPI handles new email accounts. Auth0 supports Google and existing accounts.
+Opaque HttpOnly server sessions restore login after refresh. Training will run
 offline, separately from inference. The chart uses native SVG and navigation uses URL fragments.
 
 | Directory | Contents |
@@ -100,7 +100,7 @@ for team responsibilities and MVP gates.
 - [Parth's November 23 data migration: work summary and evidence](docs/PARTH_DATA_UPDATE_2026-11-23.md)
 - [Current handoff](docs/CURRENT_HANDOFF.md) and [local startup](docs/LOCAL_START.md)
 - [Architecture and navigation](docs/ARCHITECTURE.md), [API](docs/API.md) and [indicators](docs/INDICATORS.md)
-- [Auth0 accounts, sessions and watchlists](docs/ACCOUNTS.md) and [security](docs/SECURITY.md)
+- [Accounts, sessions and watchlists](docs/ACCOUNTS.md) and [security](docs/SECURITY.md)
 - [Database](docs/DATABASE.md), [historical imports](docs/PRICES_IMPORT.md) and [provider research](docs/YAHOO_FINANCE.md)
 - [Vercel deployment](docs/VERCEL.md) and [Supabase setup](docs/SUPABASE.md)
 - [ML research](ml/README.md), [frontend integration spec](docs/FRONTEND_ML_INTEGRATION_SPEC.md) and [product integration plan](docs/ML_PRODUCT_INTEGRATION_PLAN.md)
