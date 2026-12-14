@@ -78,8 +78,8 @@ back/forward and refresh work via hash navigation. Page changes update the title
 active item and main-content focus. Explore keeps search, sector, sort and page
 in the URL. A search becomes a history step after a 300 ms typing pause, and
 changing it does not move focus away from the search field. The skip link focuses
-the current page. Navigation retains the selected stock, and a successful Auth0
-callback returns to Dashboard (#/dashboard).
+the current page. Navigation retains the selected stock, and native sign-in preserves the mounted page. Hosted Auth0 callbacks restore
+the initiating hash when supplied and otherwise return to the dashboard.
 
 ## Implementation
 
@@ -131,8 +131,10 @@ callback returns to Dashboard (#/dashboard).
   typed settings. app/api/stocks.py selects fixture or PostgreSQL storage.
   app/import_prices.py validates and imports histories per symbol. Alembic owns
   schema changes, and daily_bars.source_values retains source auxiliary fields.
-- AuthProvider.jsx uses Auth0.js for embedded password login and the React SDK
-  for Google and hosted PKCE. Backend token checks and opaque sessions gate
+- AuthProvider.jsx opens AccountDialog for native email accounts. FastAPI
+  uses Argon2id and a separate native issuer. The React SDK handles Google
+  and hosted legacy login. Auth0.js still serves old embedded deep links.
+  Backend token checks and opaque sessions gate
   all private watchlist calls. use-watchlist.js keeps results owner-scoped,
   while Watchlist.jsx serves the Dashboard and the Analysis chip row.
 - Vite proxies /api to localhost:8000. Production uses equivalent same-origin

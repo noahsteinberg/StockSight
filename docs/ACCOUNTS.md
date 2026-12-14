@@ -1,9 +1,37 @@
 # Accounts, sessions and watchlists
 
-## Account pages
+## Native accounts and hosted sign-in
+
+Header and in-app account buttons open a modal over the active route. New
+accounts use a name, email and 15–128 character password. The legacy class
+demo password policy below applies only to Auth0. Use **Continue with Google**
+or **Sign in with an existing Auth0 account** for a previous account. The
+latter opens hosted login, including recovery. Creating a native account with
+the same email creates an independent identity with an empty watchlist.
+Native email verification and self-service password recovery are not included.
+
+Apply Alembic revision `0008_native_accounts` before switching traffic to the
+new app. Install the updated backend dependencies. The migration adds only
+`native_accounts` and `auth_attempts` with restricted PostgreSQL access.
+Rolling back the schema would destroy native credentials. Keep these tables
+when reverting the application. Existing Auth0 identities remain unchanged.
+
+- `POST /api/auth/register` accepts JSON `{name,email,password}` and returns 201.
+- `POST /api/auth/login` accepts JSON `{email,password}` and returns 200.
+  Unknown email and wrong password both return 401. The database enforces
+  native email uniqueness after normalization. Duplicates return 409.
+- Both issue the existing session cookie and return session state with
+  `user: {id,sub,name,email}`, CSRF token and expiry. The browser sends its
+  exact Origin. Limits are 10 attempts per email and 60 per client address
+  per five-minute window, shared between login and signup. Excess returns 429.
+- Cookie `GET /api/me` returns the profile plus CSRF token and expiry, or 401
+  for a guest. Bearer-only requests retain their existing ID response.
+  `POST /api/auth/logout` revokes the active cookie using the existing CSRF checks.
+
+## Legacy Auth0 account pages
 
 - `/#/login`, `/#/signup`, and `/#/reset-password` render the real React forms.
-  Account buttons open these pages. Browser back/forward and direct links work.
+  These direct links retain the older embedded flow for compatibility.
 - Missing public Auth0 configuration disables sign-in with an explicit message.
 - Username/password goes directly to Auth0 using Auth0.js cross-origin login.
   Auth0 manages password verification, policies, abuse protection and identities.
@@ -215,7 +243,7 @@ from the configured issuer.
 
 | Method and path | Request | Success |
 | --- | --- | --- |
-| GET /api/me | App session or bearer token | 200 `{ "id": "local-user-uuid" }` |
+| GET /api/me | App session or bearer token | 200 ID for bearer requests, profile and session metadata for cookie requests |
 | GET /api/watchlist | App session or bearer token | 200 with `items` and `limit`. Each item includes `symbol`, `name`, `added_at`, `last_close`, `as_of`, and `daily_change_pct`. Prices and dates are from stored daily sessions. |
 | POST /api/watchlist | App session or bearer token; JSON `{ "symbol": "AAPL" }` | 201 saved item; 200 same item on repeat |
 | DELETE /api/watchlist/{symbol} | App session or bearer token | 204; repeated removal also 204 |

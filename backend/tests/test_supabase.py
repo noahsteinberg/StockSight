@@ -135,6 +135,8 @@ def test_browser_roles_cannot_read_or_change_backend_tables():
                 "user_identities",
                 "watchlist_entries",
                 "auth_sessions",
+                "native_accounts",
+                "auth_attempts",
                 "alembic_version",
                 "market_refresh_runs",
                 "market_bar_changes",

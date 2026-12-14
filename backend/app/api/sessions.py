@@ -1,4 +1,4 @@
-"""First-party cookie lifecycle. Auth0 remains the sole login identity provider."""
+"""First-party cookie lifecycle."""
 
 import secrets
 from datetime import UTC, datetime, timedelta
@@ -15,6 +15,7 @@ from app.db import AuthSession, UserIdentity
 from app.sessions import (
     COOKIE,
     COOKIE_PATH,
+    NATIVE,
     cookie_value,
     digest,
     read_session,
@@ -29,6 +30,8 @@ router = APIRouter(tags=["sessions"])
 class SessionUser(BaseModel):
     id: str
     sub: str
+    name: str | None = None
+    email: str | None = None
 
 
 class SessionState(BaseModel):
@@ -44,13 +47,20 @@ def state_for(row):
         expiry = expiry.replace(tzinfo=UTC)
     return SessionState(
         authenticated=True,
-        user=SessionUser(id=row["user_id"], sub=row["subject"]),
+        user=SessionUser(
+            id=row["user_id"],
+            sub=row["subject"],
+            name=row.get("name"),
+            email=row.get("email"),
+        ),
         csrf_token=row["csrf_token"],
         expires_at=expiry,
     )
 
 
-@router.get("/auth/session", response_model=SessionState)
+@router.get(
+    "/auth/session", response_model=SessionState, response_model_exclude_unset=True
+)
 def get_session(request: Request):
     row = read_session(request)
     if row is None:
@@ -58,7 +68,9 @@ def get_session(request: Request):
     return state_for(row)
 
 
-@router.post("/auth/session", response_model=SessionState)
+@router.post(
+    "/auth/session", response_model=SessionState, response_model_exclude_unset=True
+)
 def create_session(
     request: Request,
     response: Response,
@@ -66,23 +78,29 @@ def create_session(
 ):
     require_origin(request)
     user = current_user(request, principal)
+    return issue_session(request, response, principal, user.id)
+
+
+def issue_session(request, response, principal, user_id, profile=None, register=None):
     engine = request.app.state.engine
     settings = request.app.state.settings
     raw = secrets.token_urlsafe(32)
     now = datetime.now(UTC)
     row = dict(
         token_hash=digest(raw),
-        user_id=user.id,
+        user_id=user_id,
         csrf_token=secrets.token_urlsafe(32),
-        audience=settings.auth0_audience,
+        audience=NATIVE if principal.issuer == NATIVE else settings.auth0_audience,
         created_at=now,
         expires_at=now + timedelta(seconds=settings.session_max_age_seconds),
     )
     try:
         with engine.begin() as connection:
+            if register:
+                register(connection)
             connection.execute(
                 select(UserIdentity.id)
-                .where(UserIdentity.id == user.id)
+                .where(UserIdentity.id == user_id)
                 .with_for_update()
             )
             connection.execute(delete(AuthSession).where(AuthSession.expires_at <= now))
@@ -95,7 +113,7 @@ def create_session(
             old_sessions = list(
                 connection.scalars(
                     select(AuthSession.token_hash)
-                    .where(AuthSession.user_id == user.id)
+                    .where(AuthSession.user_id == user_id)
                     .order_by(AuthSession.created_at.desc(), AuthSession.token_hash)
                     .offset(4)
                 )
@@ -115,7 +133,7 @@ def create_session(
             samesite="lax",
             path=COOKIE_PATH,
         )
-        return state_for({**row, "subject": principal.subject})
+        return state_for({**row, "subject": principal.subject, **(profile or {})})
     except SQLAlchemyError:
         raise session_storage_error() from None
 

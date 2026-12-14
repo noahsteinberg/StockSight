@@ -105,6 +105,23 @@ class UserIdentity(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+class NativeAccount(Base):
+    __tablename__ = "native_accounts"
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("user_identities.id", ondelete="CASCADE"), primary_key=True
+    )
+    email: Mapped[str] = mapped_column(String(254), unique=True)
+    name: Mapped[str] = mapped_column(String(80))
+    password_hash: Mapped[str] = mapped_column(String(255))
+
+
+class AuthAttempt(Base):
+    __tablename__ = "auth_attempts"
+    bucket: Mapped[str] = mapped_column(String(64), primary_key=True)
+    attempts: Mapped[int]
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
 class WatchlistEntry(Base):
     __tablename__ = "watchlist_entries"
     user_id: Mapped[str] = mapped_column(

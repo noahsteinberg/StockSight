@@ -63,6 +63,7 @@ price/indicator snapshot alignment.
 Local base URL: `http://127.0.0.1:8000`.
 
 Private endpoints accept an Auth0 bearer token or the first-party app session.
+See [native account endpoints](ACCOUNTS.md#native-accounts-and-hosted-sign-in) for registration and login.
 Session creation/restoration/logout, CSRF headers and lifetimes are documented in
 [the account guide](ACCOUNTS.md#session-api). The frontend uses the app cookie so a
 page refresh does not require another Auth0 prompt.

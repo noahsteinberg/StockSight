@@ -211,13 +211,13 @@ test('password accounts can request recovery and sign out from Settings', async 
   await account.getByRole('button', { name: 'Send password reset email' }).click();
   await expect(account.getByRole('status')).toContainText('If the address matches an account');
   await account.getByRole('button', { name: 'Sign out' }).click();
-  await expect(account.getByRole('link', { name: 'Sign in' })).toBeVisible();
+  await expect(account.getByRole('button', { name: 'Sign in' })).toBeVisible();
   expect((await request.get('/api/watchlist')).status()).toBe(401);
 });
 
 test('Google accounts see their sign-in method without a StockSight password reset', async ({ page }) => {
-  await page.route('**/api/auth/session', route => route.fulfill({ json: {
-    authenticated: true, user: { id: 1, sub: 'google-oauth2|synthetic-user' },
+  await page.route('**/api/me', route => route.fulfill({ json: {
+    id: '1', sub: 'google-oauth2|synthetic-user',
     csrf_token: 'synthetic-csrf-token', expires_at: new Date(Date.now() + 300000).toISOString(),
   } }));
   await page.route('**/api/watchlist', route => route.fulfill({ json: { items: [] } }));

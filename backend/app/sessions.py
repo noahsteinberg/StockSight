@@ -1,4 +1,4 @@
-"""Opaque first-party sessions bootstrapped only by a verified Auth0 access token."""
+"""Opaque first-party sessions for native and Auth0 identities."""
 
 import hashlib
 import hmac
@@ -11,6 +11,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.db import AuthSession, UserIdentity
 
+NATIVE = "urn:stocksight:native"
 COOKIE = "stocksight_session"
 COOKIE_PATH = "/api"
 
@@ -57,10 +58,14 @@ def read_session(request):
         expiry = row["expires_at"]
         if expiry.tzinfo is None:
             expiry = expiry.replace(tzinfo=UTC)
+        row = {**row, "expires_at": expiry}
         settings = request.app.state.settings
+        if expiry <= datetime.now(UTC):
+            return None
+        if row["issuer"] == NATIVE:
+            return dict(row) if row["audience"] == NATIVE else None
         if (
-            expiry <= datetime.now(UTC)
-            or not settings.auth0_domain
+            not settings.auth0_domain
             or not settings.auth0_audience
             or row["issuer"] != f"https://{settings.auth0_domain}/"
             or row["audience"] != settings.auth0_audience

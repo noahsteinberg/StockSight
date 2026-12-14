@@ -1,5 +1,26 @@
 # StockSight current handoff
 
+## December 14 native email accounts
+
+Gavin approved Option A. Use the header dialog for new accounts. Google
+and existing Auth0 identities retain their watchlists through hosted sign-in.
+The original embedded Auth0 routes remain for direct links and may still
+encounter the Safari verifier failure. Native accounts use same-origin requests.
+See [Accounts](ACCOUNTS.md) for endpoint, rate-limit and recovery details.
+
+Local review only. Install backend dependencies and apply 0008_native_accounts
+before rollout. No production migration, push or deployment has been performed.
+Test a disposable PostgreSQL database and verify production proxy client IP
+handling before rollout. Verify hosted login on actual iPhone Safari.
+
+Local checks passed for 54 backend tests with two skips, nine frontend
+unit tests, Ruff, ESLint and the production build. Playwright passed 39
+Chrome cases plus both native tests in Edge and WebKit (43 total). These
+used SQLite with the real native API and simulated provider identities.
+Vite logged iframe errors during browser checks and the build retained the
+large bundle warning. Offline PostgreSQL migration SQL generated successfully.
+Docker was offline, so PostgreSQL permissions were not exercised.
+
 ## December 5 account flow review
 
 The review started at `1f1d96c`, which includes the earlier duplicate-username
