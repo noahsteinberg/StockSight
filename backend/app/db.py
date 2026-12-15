@@ -118,7 +118,9 @@ class NativeAccount(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
 
 
-Index("uq_native_accounts_username_lower", func.lower(NativeAccount.username))
+Index(
+    "uq_native_accounts_username_lower", func.lower(NativeAccount.username), unique=True
+)
 
 
 class AuthAttempt(Base):
