@@ -1,5 +1,23 @@
 # Daily price refresh
 
+## December 14 correction recovery
+
+The updater can now accept a recent OHLC correction only when two downloads
+agree exactly, the date is among the last five stored sessions, every price
+field changes by at most one percent, and the normal validation and overlap
+checks pass. It records the two download fingerprints and audited before/after
+bars. This rule is a bounded operational policy, not proof that Yahoo's data
+is correct. Splits, missing overlaps, inconsistent downloads and larger or
+older differences remain blocked for investigation.
+
+AES and TECH ceased trading after their acquisitions on December 2, 2026.
+Their historical records remain available, and the updater reports them as
+inactive instead of expecting fictional new sessions. The catalog is a fixed
+snapshot; future acquisitions and ticker changes require manual review.
+Monitor failed and partial runs, check the per-symbol summary, and verify
+coverage through the latest completed session. GitHub schedules can be delayed
+and the provider can fail, so two nightly runs do not guarantee freshness.
+
 ## Delivery state
 
 The scheduled workflow is active. The

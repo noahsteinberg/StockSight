@@ -79,6 +79,23 @@ def test_cli_does_not_starve_a_single_connection_pool(tmp_path, monkeypatch):
     assert all(r["status"] == "preview" for r in result["results"])
 
 
+def test_inactive_symbol_is_not_downloaded_or_written(monkeypatch):
+    from app import refresh_prices
+
+    monkeypatch.setattr(
+        refresh_prices,
+        "read_snapshot",
+        lambda engine, symbol: SimpleNamespace(bars={DATES[0]: {}}),
+    )
+
+    def no_fetch(*args):
+        pytest.fail("Inactive stock should not be downloaded")
+
+    result = refresh_prices.run_symbol(None, "AES", write=True, fetch=no_fetch)
+    assert result["status"] == "inactive"
+    assert result["trading_ended"] == "2026-12-02"
+
+
 @pytest.fixture(params=DATABASES)
 def engine(request, tmp_path):
     url = (
@@ -256,6 +273,45 @@ def test_volume_correction_and_adjustment_vintage(engine):
         assert conn.scalar(select(func.count()).select_from(MarketBarChange)) == 1
     restore_refresh(engine, result["run_id"])
     assert read_snapshot(engine, "AAPL").bars[DATES[-1]]["volume"] == 100
+
+
+def test_confirmed_recent_price_correction_is_audited_and_restorable(engine):
+    from app.refresh_prices import confirm_recent_corrections
+
+    before = read_snapshot(engine, "AAPL")
+    data = rows(DATES + EXTRA)
+    data[3]["low"] = 8.95
+    download = Download(data, "yfinance/test", "a" * 64, NOW)
+    confirmed = confirm_recent_corrections(before, download, download)
+    p = plan_refresh(
+        before,
+        download,
+        DATES[0],
+        EXTRA[-1],
+        set(DATES + EXTRA),
+        confirmed_corrections=confirmed,
+    )
+    assert not p.blockers
+    result = apply_refresh(engine, p)
+    assert read_snapshot(engine, "AAPL").bars[DATES[-1]]["low"] == "8.950000"
+    restore_refresh(engine, result["run_id"])
+    assert read_snapshot(engine, "AAPL").bars == before.bars
+
+
+def test_correction_requires_consistent_second_download_and_bounded_change(engine):
+    from app.refresh_prices import confirm_recent_corrections
+
+    snapshot = read_snapshot(engine, "AAPL")
+    data = rows(DATES + EXTRA)
+    data[3]["low"] = 8.95
+    first = Download(data, "test", "a", NOW)
+    changed = deepcopy(data)
+    changed[3]["low"] = 8.94
+    assert DATES[-1] not in confirm_recent_corrections(
+        snapshot, first, Download(changed, "test", "b", NOW)
+    )
+    data[3]["low"] = 8.5
+    assert DATES[-1] not in confirm_recent_corrections(snapshot, first, first)
 
 
 @pytest.mark.parametrize(

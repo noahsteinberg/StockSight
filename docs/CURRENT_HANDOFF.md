@@ -1,5 +1,13 @@
 # StockSight current handoff
 
+## Daily refresh correction repair
+
+The December 14 maintenance branch adds bounded, repeat-download-confirmed
+recent OHLC corrections with audit/restore, and marks delisted AES and TECH
+inactive in the updater. Read [DAILY_REFRESH.md](DAILY_REFRESH.md). This is
+separate from the submitted application commit; verify deployment, scheduled
+workflow results and every active series' final cutoff before claiming success.
+
 ## December 14 account dialog QA
 
 Gavin approved one account card, separate direct-link and in-page backdrops,

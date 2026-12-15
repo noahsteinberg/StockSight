@@ -96,6 +96,7 @@ class RefreshPlan:
     blockers: list
     adjusted_changes: list
     unchanged: int
+    confirmation_fingerprint: str | None = None
 
     def report(self):
         proposed_dates = sorted(set(self.snapshot.bars) | set(self.updates))
@@ -119,6 +120,7 @@ class RefreshPlan:
                     "finalization_buffer_minutes": 30,
                 },
                 "fingerprint": self.fingerprint,
+                "confirmation_fingerprint": self.confirmation_fingerprint,
                 "fetched_at": self.fetched_at,
                 "inserts": [
                     day for day in self.updates if day not in self.snapshot.bars
@@ -139,7 +141,9 @@ class RefreshPlan:
         )
 
 
-def plan_refresh(snapshot, download, start, end, completed):
+def plan_refresh(
+    snapshot, download, start, end, completed, *, confirmed_corrections=None
+):
     """Reuse the import validator; never fill gaps or repair incompatible prices."""
     cutoff = max(snapshot.bars)
     overlap = set(sorted(snapshot.bars)[-20:])
@@ -189,7 +193,8 @@ def plan_refresh(snapshot, download, start, end, completed):
                 "Split event requires a separately reviewed history rebuild"
             )
         if old:
-            if any(values[field] != old[field] for field in PRICES):
+            price_changed = any(values[field] != old[field] for field in PRICES)
+            if price_changed and (confirmed_corrections or {}).get(day) != values:
                 blockers.append("Overlapping OHLC differs; review provider price basis")
                 continue
             fresh_adj = values["source_values"].get("adj_close")
@@ -201,7 +206,7 @@ def plan_refresh(snapshot, download, start, end, completed):
             # Preserve old adjusted-close vintage/actions on overlap. Observed
             # retrospective changes belong to the refresh record, not chart OHLC.
             values["source_values"] = deepcopy(old["source_values"])
-            if values["volume"] != old["volume"]:
+            if price_changed or values["volume"] != old["volume"]:
                 candidates[day] = values
             else:
                 unchanged += 1
