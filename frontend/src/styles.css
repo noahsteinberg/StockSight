@@ -521,7 +521,7 @@ section { scroll-margin-top: 24px; }
   .explore-sector-filter select { flex: 1; min-width: 0; }
 }
 @media (max-width: 360px) {
-  .masthead-inner.wrap { width: calc(100% - 20px); }
+  .masthead-inner.wrap { margin-inline: 10px; }
   .masthead-brand { gap: 6px; }
   .masthead-brand .brand svg { display: none; }
   .masthead-brand .brand { font-size: 18px; }

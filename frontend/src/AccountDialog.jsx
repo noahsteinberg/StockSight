@@ -3,7 +3,7 @@ import { useAccount } from './auth-context.js';
 import GoogleIcon from './GoogleIcon.jsx';
 import './AuthPage.css';
 
-export default function AccountDialog({ initialMode, hosted, authenticate, close }) {
+export default function AccountDialog({ initialMode, direct, hosted, authenticate, close }) {
   const account = useAccount();
   const [register, setRegister] = useState(initialMode === 'register');
   const [error, setError] = useState('');
@@ -27,7 +27,8 @@ export default function AccountDialog({ initialMode, hosted, authenticate, close
   }, []);
 
   useEffect(() => {
-    dialog.current.querySelector('input')?.focus();
+    dialog.current.scrollTop = 0;
+    dialog.current.querySelector('input')?.focus({ preventScroll: true });
   }, [register]);
 
   async function submit(event) {
@@ -39,7 +40,7 @@ export default function AccountDialog({ initialMode, hosted, authenticate, close
     if (message) setError(message);
   }
 
-  return <dialog className="ss-auth account-dialog" ref={dialog} aria-labelledby="account-title"
+  return <dialog className="ss-auth account-dialog" data-direct={direct} ref={dialog} aria-labelledby="account-title"
     onCancel={event => { event.preventDefault(); close(); }}>
     <div className="auth-card">
       <button type="button" aria-label="Close" className="dialog-close" onClick={close}>×</button>

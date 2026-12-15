@@ -1,5 +1,16 @@
 # StockSight current handoff
 
+## December 14 account dialog QA
+
+Gavin approved one account card, separate direct-link and in-page backdrops,
+and release after checks. Navigating away dismisses the dialog, including
+when opening password recovery. Compact layouts reserve space for Close
+and keep the alternate sign-in options accessible. No schema changes.
+
+Local lint, nine unit tests, production build and 65 Playwright checks passed
+across Chrome, Edge and WebKit. Checked guest pages at 320, 390 and 1366 px.
+Regression coverage lives in frontend/e2e/embedded.spec.js.
+
 ## December 14 username signup and account links
 
 Gavin approved username signup with optional email, continued email login,

@@ -155,9 +155,17 @@ function Session({ children, sdk = {} }) {
       setActionError('Could not sign in. Try again.');
     } finally { setAction(null); }
   }, [loginWithRedirect]);
-  const login = useCallback((signup = false) => {
+  useEffect(() => {
+    function dismissOnNavigation() {
+      setDialog(current => current?.hash === window.location.hash ? current : null);
+    }
+    window.addEventListener('hashchange', dismissOnNavigation);
+    return () => window.removeEventListener('hashchange', dismissOnNavigation);
+  }, []);
+
+  const login = useCallback((signup = false, { direct = false } = {}) => {
     setActionError('');
-    setDialog(signup ? 'register' : 'login');
+    setDialog({ mode: signup ? 'register' : 'login', direct, hash: window.location.hash });
   }, []);
   const authenticate = useCallback(async (register, fields) => {
     if (submitting.current) return;
@@ -239,7 +247,7 @@ function Session({ children, sdk = {} }) {
   }), [dialog, authenticated, restoring, displayUser, login, loginHosted, signOut, authorizedFetch, action, actionError, session.error, sdkError]);
   return <AccountContext.Provider value={value}>
     {children}
-    {dialog && !authenticated && <AccountDialog key={dialog} initialMode={dialog} hosted={configured}
+    {dialog && !authenticated && <AccountDialog key={dialog.mode} initialMode={dialog.mode} direct={dialog.direct} hosted={configured}
       authenticate={authenticate} close={() => setDialog(null)} />}
   </AccountContext.Provider>;
 }
