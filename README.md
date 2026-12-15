@@ -4,7 +4,7 @@ A University of Connecticut CSE 4095 team project for historical stock analysis,
 explainable stock discovery and offline ML research. Educational use, not financial advice.
 
 StockSight supports historical stock search and charts, SMA20/RSI14, chart
-inspection and replay, email and Auth0 accounts, private watchlists and validated offline
+inspection and replay, username, email and Auth0 accounts, private watchlists and validated offline
 daily-data refresh with a GitHub Actions runner, Explore/Compare and optional
 research preferences. PR #28 adds historical patterns and research ideas; its
 approved November 29 increment adds Recommendations and Compare top picks.
@@ -22,7 +22,7 @@ mandatory human review/approval before feature coding. It is not implemented UI.
 ## Stack and source map
 
 React/Vite JavaScript, plain CSS and native SVG communicate with FastAPI through
-same-origin `/api`. PostgreSQL uses SQLAlchemy/Alembic. FastAPI handles new email accounts. Auth0 supports Google and existing accounts.
+same-origin `/api`. PostgreSQL uses SQLAlchemy/Alembic. FastAPI handles new username accounts with optional email. Auth0 supports Google and existing accounts.
 Opaque HttpOnly server sessions restore login after refresh. Training will run
 offline, separately from inference. The chart uses native SVG and navigation uses URL fragments.
 

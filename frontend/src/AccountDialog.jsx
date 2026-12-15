@@ -46,14 +46,18 @@ export default function AccountDialog({ initialMode, hosted, authenticate, close
       <h2 id="account-title">{register ? 'Create an account' : title}</h2>
       {(error || account.error) && <p role="alert" className="auth-status auth-error">{error || account.error}</p>}
       <form onSubmit={submit} aria-busy={busy}>
-        {register && <div className="auth-field">
-          <label htmlFor="account-name">Name</label>
-          <input id="account-name" name="name" autoComplete="name" required maxLength={80} disabled={busy}/>
-        </div>}
         <div className="auth-field">
-          <label htmlFor="account-email">Email</label>
-          <input id="account-email" name="email" type="email" autoComplete="username" required maxLength={254} disabled={busy}/>
+          <label htmlFor="account-id">{register ? 'Username' : 'Username or email'}</label>
+          <input key={title} id="account-id" name={register ? 'username' : 'identifier'}
+            autoComplete="username" autoCapitalize="none" spellCheck={false} required
+            maxLength={register ? 128 : 254} disabled={busy}
+            aria-describedby={register ? 'username-rule' : undefined}/>
+          {register && <p id="username-rule" className="auth-hint">No spaces or @.</p>}
         </div>
+        {register && <div className="auth-field">
+          <label htmlFor="account-email">Email (optional)</label>
+          <input id="account-email" name="email" type="email" autoComplete="email" maxLength={254} disabled={busy}/>
+        </div>}
         <div className="auth-field">
           <label htmlFor="account-password">Password</label>
           <input key={title} id="account-password" name="password" type="password" maxLength={128}

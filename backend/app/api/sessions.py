@@ -32,6 +32,7 @@ class SessionUser(BaseModel):
     sub: str
     name: str | None = None
     email: str | None = None
+    username: str | None = None
 
 
 class SessionState(BaseModel):
@@ -52,6 +53,7 @@ def state_for(row):
             sub=row["subject"],
             name=row.get("name"),
             email=row.get("email"),
+            username=row.get("username"),
         ),
         csrf_token=row["csrf_token"],
         expires_at=expiry,

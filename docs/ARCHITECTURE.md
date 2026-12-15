@@ -131,9 +131,9 @@ the initiating hash when supplied and otherwise return to the dashboard.
   typed settings. app/api/stocks.py selects fixture or PostgreSQL storage.
   app/import_prices.py validates and imports histories per symbol. Alembic owns
   schema changes, and daily_bars.source_values retains source auxiliary fields.
-- AuthProvider.jsx opens AccountDialog for native email accounts. FastAPI
+- AuthProvider.jsx opens AccountDialog for native username and email accounts. FastAPI
   uses Argon2id and a separate native issuer. The React SDK handles Google
-  and hosted legacy login. Auth0.js still serves old embedded deep links.
+  and hosted legacy login. Account links open the native dialog. Auth0.js handles recovery and pending callbacks.
   Backend token checks and opaque sessions gate
   all private watchlist calls. use-watchlist.js keeps results owner-scoped,
   while Watchlist.jsx serves the Dashboard and the Analysis chip row.

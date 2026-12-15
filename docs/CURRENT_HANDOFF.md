@@ -1,5 +1,19 @@
 # StockSight current handoff
 
+## December 14 username signup and account links
+
+Gavin approved username signup with optional email, continued email login,
+hosted legacy sign-in, and replacing the old embedded login and signup links.
+The database owner reported applying 0009 on Supabase. Do not rerun it.
+The Alembic migration matches the SQL in PR #40. Existing display names
+remain independent of usernames. Native self-service recovery is unavailable.
+
+Local checks passed for 51 backend cases with two skips, nine unit tests,
+47 browser cases across Chrome, WebKit and Edge, lint and the frontend build.
+Browser checks used a disposable SQLite database and simulated provider
+identities. The build retained its bundle-size warning. Production and CI
+results are tracked separately in the release PR.
+
 ## December 14 native email accounts
 
 Gavin approved Option A. Use the header dialog for new accounts. Google

@@ -3,69 +3,47 @@
 ## Native accounts and hosted sign-in
 
 Header and in-app account buttons open a modal over the active route. New
-accounts use a name, email and 15–128 character password. The legacy class
+accounts use a username, optional email and 15–128 character password.
+Usernames allow 1–128 printable characters without spaces or @. The database
+enforces uniqueness using lower(username). Existing email-only accounts keep
+their original email login and display name. A display name is never a login. The legacy class
 demo password policy below applies only to Auth0. Use **Continue with Google**
 or **Sign in with an existing Auth0 account** for a previous account. The
 latter opens hosted login, including recovery. Creating a native account with
 the same email creates an independent identity with an empty watchlist.
 Native email verification and self-service password recovery are not included.
 
-Apply Alembic revision `0008_native_accounts` before switching traffic to the
-new app. Install the updated backend dependencies. The migration adds only
-`native_accounts` and `auth_attempts` with restricted PostgreSQL access.
+Apply Alembic through `0009_native_usernames` before rollout. On a Supabase
+database already updated with StockSight-0009-supabase.sql, verify the current
+revision and skip the manual script. It records the same Alembic version.
 Rolling back the schema would destroy native credentials. Keep these tables
 when reverting the application. Existing Auth0 identities remain unchanged.
 
-- `POST /api/auth/register` accepts JSON `{name,email,password}` and returns 201.
-- `POST /api/auth/login` accepts JSON `{email,password}` and returns 200.
-  Unknown email and wrong password both return 401. The database enforces
-  native email uniqueness after normalization. Duplicates return 409.
+- `POST /api/auth/register` accepts JSON `{username,password,email?}` and returns 201.
+- `POST /api/auth/login` accepts JSON `{identifier,password}` and returns 200.
+  Use a username or email as the identifier. Old clients sending email and
+  password still work. Unknown identifiers and wrong passwords return 401.
+  Duplicate usernames and duplicate normalized emails return 409.
 - Both issue the existing session cookie and return session state with
-  `user: {id,sub,name,email}`, CSRF token and expiry. The browser sends its
-  exact Origin. Limits are 10 attempts per email and 60 per client address
+  `user: {id,sub,name,username,email}`, CSRF token and expiry. The browser sends its
+  exact Origin. Limits are 10 attempts per identifier and 60 per client address
   per five-minute window, shared between login and signup. Excess returns 429.
 - Cookie `GET /api/me` returns the profile plus CSRF token and expiry, or 401
   for a guest. Bearer-only requests retain their existing ID response.
   `POST /api/auth/logout` revokes the active cookie using the existing CSRF checks.
 
-## Legacy Auth0 account pages
+## Account links and hosted login
 
-- `/#/login`, `/#/signup`, and `/#/reset-password` render the real React forms.
-  These direct links retain the older embedded flow for compatibility.
-- Missing public Auth0 configuration disables sign-in with an explicit message.
-- Username/password goes directly to Auth0 using Auth0.js cross-origin login.
-  Auth0 manages password verification, policies, abuse protection and identities.
-  No StockSight password endpoint, password table or client secret is introduced.
-- Signup uses Auth0's public `/dbconnections/signup` endpoint so the existing
-  flexible-identifier connection can continue accepting usernames without an email.
-  After account creation, StockSight attempts password sign-in immediately.
-  If the provider requires another step or blocks embedded sign-in, the page
-  confirms account creation and offers regular sign-in or hosted Auth0. The
-  signup form is cleared and closed to avoid submitting the account again.
-  The optional email can be used for recovery; Auth0 owns verification requirements.
-- Reset sends Auth0's recovery email. The confirmation does not identify whether
-  an account exists. Accounts without recovery email may need administrator help.
-- When Auth0 requires interactive verification for embedded signup or password
-  recovery, the form offers hosted Auth0 on the same database connection.
-  Signup opens the hosted signup screen. Recovery opens hosted sign-in so the
-  user can choose **Forgot password**.
-- Signed-in password users can also request the same email under Settings →
-  Account. Settings shows the sign-in provider from the current session and
-  shows a username or name when it has a matching provider profile in memory.
-  A cookie-only session can restore the sign-in method without restoring the name.
-- Google uses the existing official React SDK, Authorization Code + PKCE, and
-  `connection=google-oauth2`; the provider consent/sign-in screens remain external.
-- **Trouble signing in?** opens a hosted password sign-in option for blocked cross-site
-  cookies or an interactive Auth0 challenge. It uses hosted Universal Login with
-  the same database connection and Authorization Code + PKCE. Google retains its
-  own connection and button.
+Both `/#/login` and `/#/signup` open the native dialog over the dashboard.
+The app consumes the old hash so dismissing the dialog leaves a usable page.
+Existing Auth0 accounts use the hosted password button and Google uses its own
+connection. Both use Authorization Code with PKCE. The `/#/reset-password`
+route and recovery in Auth0 account settings apply only to Auth0.
 
 ## Session boundary
 
-Auth0.js uses its supported `token id_token` response for cross-origin password
-login (Implicit grant). It generates transaction state and nonce, then validates
-the callback and the RS256 ID token. This is separate from Google's existing
-Authorization Code + PKCE path. Do not substitute a Resource Owner Password grant.
+Older clients may return with a pending Auth0 fragment. The app keeps the
+SDK callback validation and verification page for these transactions only.
 
 On a password callback, the fragment is removed from the address bar immediately
 before asynchronous processing. The verified access token goes once to
@@ -115,12 +93,6 @@ In the Auth0 SPA settings:
    configured Auth0 origin. It accepts messages only from that origin and parent.
 5. Enable the existing Google connection for this SPA. Preserve user-delegated
    API access to the configured audience.
-6. For reliable embedded login in production browsers, place the app and Auth0
-   custom domain under the same top-level domain. Third-party-cookie restrictions
-   can otherwise block the password flow. The production app uses a vercel.app
-   origin. Use **Trouble signing in?** for the hosted password path when
-   cross-site cookies block the embedded form. Google is also available.
-
 For a new environment, create a **Single Page Application** and an RS256 API
 whose identifier is the logical access-token audience. Enable **User-Delegated
 Access** for the SPA under the API's Application Access settings. If Auth0 reports
@@ -145,7 +117,7 @@ Restart both processes after local configuration changes. Follow
 0003 adds identity/watchlist storage, 0004 adds sessions, and 0005 controls
 backend-only access. The historical chart remains available without Auth0.
 
-## Username signup and optional recovery email
+## Legacy Auth0 tenant configuration
 
 The existing Username-Password-Authentication connection uses Auth0 Flexible
 Identifiers. The signup form requires a username and password
@@ -161,7 +133,7 @@ IDs; do not recreate existing users or key watchlists by username/email.
 Auth0 still validates passwords and username uniqueness. Recovery email is useful
 but not required to create an account. Without an email/phone recovery channel,
 forgotten-password recovery needs administrator assistance. Do not fabricate email
-addresses for test accounts. The user enters passwords directly into the sign-in forms; no local password endpoints were introduced.
+addresses for test accounts. Native passwords are handled separately by FastAPI.
 
 ### Class demo password policy
 
@@ -180,7 +152,7 @@ and [OWASP CSRF guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cross-S
 
 ## Persistent sessions
 
-Auth0 still owns signup, login, password policies and recovery. After login the
+For provider accounts, Auth0 owns password policies and recovery. After login the
 frontend exchanges a valid Auth0 access token for an opaque StockSight session.
 The browser receives an HttpOnly cookie, and PostgreSQL stores its SHA256 digest,
 identity reference, CSRF token, API audience and expiry. Auth0 access/refresh

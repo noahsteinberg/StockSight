@@ -98,3 +98,55 @@ def test_validation_and_shared_limits(accounts_database):
         for _ in range(10):
             c.post("/api/auth/register", json={**REGISTER, "name": " "})
         assert c.post("/api/auth/login", json=LOGIN).status_code == 429
+
+
+def test_username_and_email_are_distinct_logins(accounts_database):
+    url, engine = accounts_database
+    app = create_app(Settings(_env_file=None, database_url=url))
+    with TestClient(app, headers=HEADERS) as c:
+        password = LOGIN["password"]
+        data = {"username": "CaseTest", "password": password}
+        for bad in [" ", "a b", "bad@example.org"]:
+            assert (
+                c.post("/api/auth/register", json={**data, "username": bad}).status_code
+                == 422
+            )
+        created = c.post("/api/auth/register", json=data)
+        assert created.status_code == 201
+        uid = created.json()["user"]["id"]
+        assert created.json()["user"]["email"] is None
+        assert c.get("/api/me").json()["username"] == "CaseTest"
+        assert (
+            c.post(
+                "/api/auth/register", json={**data, "username": "casetest"}
+            ).status_code
+            == 409
+        )
+
+        def login(value):
+            return c.post(
+                "/api/auth/login", json={"identifier": value, "password": password}
+            )
+
+        assert login("CASETEST").json()["user"]["id"] == uid
+        assert login("unknown").status_code == 401
+        second = c.post("/api/auth/register", json={**LOGIN, "username": "Second"})
+        assert second.status_code == 201
+        assert (
+            login("second").json()["user"]["id"]
+            == login(LOGIN["email"]).json()["user"]["id"]
+            != uid
+        )
+        assert (
+            c.post(
+                "/api/auth/register", json={**LOGIN, "username": "Third"}
+            ).status_code
+            == 409
+        )
+        # The shared fixture downgrades to 0008, where email was mandatory.
+        with engine.begin() as conn:
+            conn.execute(
+                update(NativeAccount)
+                .where(NativeAccount.user_id == uid)
+                .values(email="teardown@example.com")
+            )

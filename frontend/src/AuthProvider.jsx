@@ -1,6 +1,6 @@
 import { Auth0Provider, useAuth0 } from '@auth0/auth0-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AuthFlowError, completeEmbeddedLogin, embeddedCallback, passwordConnection, passwordLogin, signup, resetPassword } from './embedded-auth.js';
+import { AuthFlowError, completeEmbeddedLogin, embeddedCallback, passwordConnection, resetPassword } from './embedded-auth.js';
 import AccountDialog from './AccountDialog.jsx';
 import { AccountContext } from './auth-context.js';
 
@@ -149,7 +149,6 @@ function Session({ children, sdk = {} }) {
       const authorizationParams = method === 'google' ? { connection: 'google-oauth2' } : {
         connection: passwordConnection,
         prompt: 'login',
-        ...(method === 'signup' ? { screen_hint: 'signup' } : {}),
       };
       await loginWithRedirect({ authorizationParams, appState: { returnTo: window.location.hash } });
     } catch {
@@ -159,14 +158,6 @@ function Session({ children, sdk = {} }) {
   const login = useCallback((signup = false) => {
     setActionError('');
     setDialog(signup ? 'register' : 'login');
-  }, []);
-  const loginWithPassword = useCallback(async (username, password) => {
-    setAction('login');
-    setActionError('');
-    setExpired(false);
-    exchange.current = null;
-    try { await passwordLogin(username, password); }
-    finally { setAction(null); }
   }, []);
   const authenticate = useCallback(async (register, fields) => {
     if (submitting.current) return;
@@ -243,12 +234,12 @@ function Session({ children, sdk = {} }) {
   [authenticated, sdkUser, session.profile, sessionSubject, session.user]);
   const value = useMemo(() => ({
     configured: true, hosted: configured, dialogOpen: Boolean(dialog), isAuthenticated: Boolean(authenticated), isLoading: Boolean(restoring),
-    user: displayUser, login, loginHosted, loginWithPassword, signup, resetPassword, logout: signOut, authorizedFetch,
+    user: displayUser, login, loginHosted, resetPassword, logout: signOut, authorizedFetch,
     pending: Boolean(action), error: actionError || session.error || (!authenticated && sdkError ? 'Sign-in did not finish. Try again.' : ''),
-  }), [dialog, authenticated, restoring, displayUser, login, loginHosted, loginWithPassword, signOut, authorizedFetch, action, actionError, session.error, sdkError]);
+  }), [dialog, authenticated, restoring, displayUser, login, loginHosted, signOut, authorizedFetch, action, actionError, session.error, sdkError]);
   return <AccountContext.Provider value={value}>
     {children}
-    {dialog && !authenticated && <AccountDialog initialMode={dialog} hosted={configured}
+    {dialog && !authenticated && <AccountDialog key={dialog} initialMode={dialog} hosted={configured}
       authenticate={authenticate} close={() => setDialog(null)} />}
   </AccountContext.Provider>;
 }
