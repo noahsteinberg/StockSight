@@ -5,7 +5,7 @@ import concurrent.futures
 import json
 import re
 import time
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -21,13 +21,57 @@ from app.market_refresh import (
     read_snapshot,
     record_failure,
     restore_refresh,
+    serialize,
 )
+from app.price_validation import PRICES, validated_row
 from app.yahoo_provider import completed_sessions, exchange_today, fetch_yahoo
+
+# Both issuers ceased trading following completed acquisitions on December 2.
+# Retain historical series in the application; do not fabricate later sessions.
+INACTIVE_SYMBOLS = {"AES": "2026-12-02", "TECH": "2026-12-02"}
+
+
+def confirm_recent_corrections(snapshot, first, second):
+    """Accept only identical repeat downloads and small recent revisions."""
+    recent = set(sorted(snapshot.bars)[-5:])
+    other = {row["date"]: row for row in second.rows}
+    confirmed = {}
+    for row in first.rows:
+        day = date.fromisoformat(row["date"])
+        old = snapshot.bars.get(day)
+        if not old or day not in recent or row != other.get(row["date"]):
+            continue
+        _, accepted, _ = validated_row(
+            {
+                **row,
+                "date": datetime.combine(day, datetime.min.time()),
+                "bad_bar": False,
+            }
+        )
+        if accepted is None or accepted["source_values"]["stock_splits"]:
+            continue
+        values = serialize(
+            {field: accepted[field] for field in (*PRICES, "volume", "source_values")}
+        )
+        if all(
+            abs(float(values[f]) - float(old[f])) <= float(old[f]) * 0.01
+            for f in PRICES
+        ):
+            confirmed[day] = values
+    return confirmed
 
 
 def run_symbol(engine, symbol, write=False, *, fetch=fetch_yahoo, now=None):
     started = time.perf_counter()
     snapshot = read_snapshot(engine, symbol)
+    if symbol in INACTIVE_SYMBOLS:
+        return {
+            "symbol": symbol,
+            "status": "inactive",
+            "stored_cutoff": max(snapshot.bars).isoformat(),
+            "trading_ended": INACTIVE_SYMBOLS[symbol],
+            "reason": "Acquisition; trading ceased. Historical data retained.",
+        }
     now = now or datetime.now(UTC)
     start = sorted(snapshot.bars)[-20:][0]
     end = exchange_today(now)
@@ -48,6 +92,21 @@ def run_symbol(engine, symbol, write=False, *, fetch=fetch_yahoo, now=None):
             "seconds": round(time.perf_counter() - started, 3),
         }
     plan = plan_refresh(snapshot, download, start, end, completed)
+    if plan.blockers == ["Overlapping OHLC differs; review provider price basis"]:
+        try:
+            second = fetch(symbol, start, end)
+            confirmed = confirm_recent_corrections(snapshot, download, second)
+            plan = plan_refresh(
+                snapshot,
+                download,
+                start,
+                end,
+                completed,
+                confirmed_corrections=confirmed,
+            )
+            plan.confirmation_fingerprint = second.fingerprint
+        except (ValueError, KeyError, TypeError):
+            pass
     result = (
         apply_refresh(engine, plan) if write and not plan.blockers else plan.report()
     )
