@@ -7,7 +7,7 @@ export default function AccountControls() {
   return (
     <div className="account-controls">
       {account.isAuthenticated ? <>
-        <span className="account-name">{account.user?.name || account.user?.email || 'Your account'}</span>
+        <span className="account-name">{account.user?.username || account.user?.name || account.user?.email || 'Your account'}</span>
         <button type="button" disabled={account.pending} onClick={account.logout}>Sign out</button>
       </> : <>
         <button type="button" disabled={account.pending} onClick={() => account.login()}>Sign in</button>

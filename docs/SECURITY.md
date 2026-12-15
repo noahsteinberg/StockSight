@@ -13,9 +13,9 @@ are in [CURRENT_HANDOFF.md](CURRENT_HANDOFF.md).
 - Native passwords are hashed with Argon2id. The native issuer is separate from
   Auth0. Never merge identities by matching email. Native email is unverified.
   Registration and login require the exact app Origin and share database-backed
-  five-minute limits per normalized email and client address. Verify client
+  five-minute limits per normalized identifier and client address. Verify client
   address forwarding at the deployment proxy before enabling public signup.
-- Auth0 handles Google and legacy accounts through the hosted and embedded flows.
+- Auth0 handles Google and legacy accounts through hosted login.
   The API validates signed access tokens against a fixed issuer and audience;
   never use an ID token or an unverified subject as API authentication.
 - Private APIs accept bearer tokens or an opaque HttpOnly app cookie. Cookie-based

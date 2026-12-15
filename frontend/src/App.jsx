@@ -119,9 +119,15 @@ export default function App() {
       else mobile.removeListener(close);
     };
   }, [menuOpen]);
+  const { login, isAuthenticated, isLoading, pending } = account;
   useEffect(() => {
-    if (['login', 'signup', 'reset-password'].includes(route.page) && account.isAuthenticated && !account.pending) window.location.hash = '/dashboard';
-  }, [route.page, account.isAuthenticated, account.pending]);
+    if (isLoading || pending) return;
+    const direct = route.page === 'login' || route.page === 'signup';
+    if (!direct && !(route.page === 'reset-password' && isAuthenticated)) return;
+    // Consume old bookmarks once so closing the dialog never reopens it.
+    window.location.replace('#/dashboard');
+    if (direct && !isAuthenticated) login(route.page === 'signup');
+  }, [route.page, login, isAuthenticated, isLoading, pending]);
   function rememberStock(value) {
     setSelectedSymbol(value);
     try { sessionStorage.setItem(selectedSymbolKey, value); }
@@ -142,7 +148,7 @@ export default function App() {
     setChartDefaults(next);
     saveChartDefaults(next);
   }
-  if (['login', 'signup', 'reset-password'].includes(route.page)) return <AuthPage key={route.page} mode={route.page} />;
+  if (route.page === 'reset-password') return <AuthPage />;
   return <div className="site-shell">
     <a className="skip-link" href="#main" onClick={event => { event.preventDefault(); main.current?.focus(); }}>Skip to content</a>
     <header className="masthead">

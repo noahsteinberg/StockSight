@@ -51,6 +51,7 @@ class CurrentUser(BaseModel):
 class Profile(CurrentUser):
     sub: str | None = None
     email: str | None = None
+    username: str | None = None
     name: str | None = None
     csrf_token: str | None = None
     expires_at: datetime | None = None
@@ -164,9 +165,11 @@ def me(request: Request, user: Annotated[CurrentUser, Depends(current_user)]):
             with account_engine(request).connect() as conn:
                 profile = (
                     conn.execute(
-                        select(NativeAccount.email, NativeAccount.name).where(
-                            NativeAccount.user_id == user.id
-                        )
+                        select(
+                            NativeAccount.email,
+                            NativeAccount.name,
+                            NativeAccount.username,
+                        ).where(NativeAccount.user_id == user.id)
                     )
                     .mappings()
                     .one()

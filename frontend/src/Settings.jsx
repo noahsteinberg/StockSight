@@ -56,7 +56,7 @@ function AccountSettings() {
       <div className="settings-row">
         <h3>Profile</h3>
         <dl className="settings-profile">
-          <div><dt>Name</dt><dd>{user?.preferred_username || user?.name || user?.email || 'Your account'}</dd></div>
+          <div><dt>Name</dt><dd>{user?.preferred_username || user?.username || user?.name || user?.email || 'Your account'}</dd></div>
           <div><dt>Sign-in method</dt><dd>{signInMethod}</dd></div>
         </dl>
       </div>
