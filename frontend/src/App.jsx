@@ -126,7 +126,7 @@ export default function App() {
     if (!direct && !(route.page === 'reset-password' && isAuthenticated)) return;
     // Consume old bookmarks once so closing the dialog never reopens it.
     window.location.replace('#/dashboard');
-    if (direct && !isAuthenticated) login(route.page === 'signup');
+    if (direct && !isAuthenticated) login(route.page === 'signup', { direct: true });
   }, [route.page, login, isAuthenticated, isLoading, pending]);
   function rememberStock(value) {
     setSelectedSymbol(value);

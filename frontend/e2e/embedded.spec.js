@@ -179,3 +179,41 @@ test('account links fit phone and desktop widths', async ({ page }) => {
     }
   }
 });
+
+test('account navigation replaces the current form and restores the page', async ({ page }) => {
+  await page.goto('/#/login');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toHaveAttribute('data-direct', 'true');
+  await expect(page.locator('html')).toHaveCSS('overflow', 'hidden');
+  await page.goto('/#/reset-password');
+  await expect(page.getByRole('heading', { name: 'Reset password' })).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('#account-title')).toHaveCount(1);
+  await page.getByText('Back to sign in').click();
+  await expect(dialog).toBeVisible();
+  await expect(page.locator('.ss-page')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  const opener = page.locator('.account-controls').getByText('Sign in', { exact: true });
+  await opener.click();
+  await expect(dialog).toHaveAttribute('data-direct', 'false');
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+  await expect(page.locator('html')).not.toHaveCSS('overflow', 'hidden');
+});
+
+test('compact signup keeps the heading clear and all sign-in options reachable', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/#/signup');
+  const dialog = page.getByRole('dialog');
+  const heading = await dialog.getByRole('heading').boundingBox();
+  const close = await dialog.getByRole('button', { name: 'Close' }).boundingBox();
+  expect(heading.x + heading.width).toBeLessThanOrEqual(close.x);
+  const hosted = dialog.getByText('Sign in with an existing Auth0 account');
+  await expect(hosted).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 320, height: 400 });
+  await hosted.scrollIntoViewIfNeeded();
+  await expect(hosted).toBeInViewport({ ratio: 1 });
+  await dialog.getByText('Already registered? Sign in').click();
+  await expect(dialog.getByLabel('Username or email')).toBeFocused();
+  await expect(dialog.getByRole('heading')).toBeInViewport();
+});

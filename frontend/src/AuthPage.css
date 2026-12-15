@@ -63,15 +63,32 @@
 .auth-card .password-control button { position:absolute; right:4px; top:4px; width:auto; min-height:38px; padding:8px; border:0; background:transparent; color:#b7c6dd; font-size:12px; }
 .ss-page .ss-back { font-size:12px; }
 
+:root:has(.account-dialog[open]) { overflow:hidden; }
 dialog.account-dialog { margin:auto; padding:0; width:min(400px,calc(100vw - 28px)); max-height:90dvh; overflow:auto; color-scheme:dark; overscroll-behavior:contain; }
-.account-dialog::backdrop { background:rgb(4 12 29 / 68%); }
+.account-dialog::backdrop { background:rgb(4 12 29 / 68%); backdrop-filter:blur(3px); }
+.account-dialog[data-direct="true"]::backdrop {
+  background:radial-gradient(ellipse at 70% 22%,#152b49,#060e20 75%);
+  backdrop-filter:none;
+}
 .account-dialog .auth-card { position:relative; padding:26px; }
-.account-dialog h2 { margin:0 0 20px; font-size:24px; color:inherit; letter-spacing:-.5px; }
+.account-dialog h2 { margin:0 32px 20px 0; font-size:24px; color:inherit; letter-spacing:-.5px; }
 .account-dialog .dialog-close { position:absolute; top:14px; right:14px; width:40px; min-height:40px; padding:0; font-size:24px; background:transparent; border:none; }
 .account-dialog .mode-link { color:#accbff; padding:8px 0; min-height:38px; margin-top:5px; background:none; border:none; }
 .account-dialog .mode-link:hover { text-decoration:underline; }
 .account-dialog .preview-divider { margin:4px 0 14px; }
-.account-dialog input { font-size:16px; }
+.account-dialog input { font-size:16px; border-color:#65758d; }
+.account-dialog input:focus-visible { box-shadow:none; }
 .account-dialog .auth-field + .auth-field { margin-top:12px; }
 .account-dialog .primary { margin-top:18px; }
 .account-dialog button:disabled { opacity:.65; }
+@media (max-width:360px), (max-height:760px) {
+  dialog.account-dialog { max-height:calc(100dvh - 24px); }
+  .account-dialog .auth-card { padding:18px; }
+  .account-dialog h2 { font-size:21px; margin-bottom:14px; }
+  .account-dialog .dialog-close { top:10px; right:8px; }
+  .account-dialog label { margin-bottom:4px; }
+  .account-dialog .auth-hint { margin-top:3px; }
+  .account-dialog .auth-field + .auth-field { margin-top:9px; }
+  .account-dialog .primary { margin-top:14px; }
+  .account-dialog .preview-divider { margin:2px 0 8px; }
+}
