@@ -236,7 +236,7 @@ Successful update runs also execute the read-only production smoke check.
    settings, and inspect red runs under Actions. Email delivery depends on those
    preferences; the workflow summary alone does not establish email acceptance.
 
-The schedule is 01:17 and 06:17 America/New_York, Tuesday through Saturday:
+The schedule is 04:00 and 08:30 America/New_York, Tuesday through Saturday:
 these mornings follow Monday-Friday trading sessions. Native timezone scheduling
 handles daylight-saving changes. The second run retries incomplete provider data;
 it is safe when the first run already succeeded. Exchange holidays do not create

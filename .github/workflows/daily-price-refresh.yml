@@ -11,7 +11,9 @@ on:
         required: true
   schedule:
     # Tuesday-Saturday mornings follow Monday-Friday trading sessions.
-    - cron: '17 1,6 * * 2-6'
+    - cron: '0 4 * * 2-6'
+      timezone: America/New_York
+    - cron: '30 8 * * 2-6'
       timezone: America/New_York
 
 permissions:
